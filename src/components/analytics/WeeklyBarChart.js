@@ -1,14 +1,19 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { formatLocalDate } from '../../database/db';
+import { getScheduledHabitsForDate } from '../../utils/habitSchedule';
 import Card from '../common/Card';
 
 export default function WeeklyBarChart({
   dateCompletionMap = {},
   totalHabitsCount = 0,
+  habits = null,
 }) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
+  const weekdaysShort = t('calendar.weekdaysShort');
 
   // Generate last 7 days (including today)
   const days = [];
@@ -18,12 +23,22 @@ export default function WeeklyBarChart({
     const d = new Date(today);
     d.setDate(today.getDate() - i);
     const dateStr = formatLocalDate(d);
-    const dayName = d.toLocaleDateString('en-US', { weekday: 'short' });
+    const dayName = Array.isArray(weekdaysShort)
+      ? weekdaysShort[d.getDay()]
+      : d.toLocaleDateString('en-US', { weekday: 'short' });
     const isToday = i === 0;
 
     const completionsSet = dateCompletionMap[dateStr];
-    const completedCount = completionsSet ? completionsSet.size : 0;
-    const percentage = totalHabitsCount > 0 ? Math.min(100, Math.round((completedCount / totalHabitsCount) * 100)) : 0;
+    const scheduledOnDay = Array.isArray(habits)
+      ? getScheduledHabitsForDate(habits, d)
+      : null;
+    const targetCount = scheduledOnDay ? scheduledOnDay.length : totalHabitsCount;
+    const completedCount = completionsSet
+      ? scheduledOnDay
+        ? scheduledOnDay.filter((h) => completionsSet.has(h.id)).length
+        : completionsSet.size
+      : 0;
+    const percentage = targetCount > 0 ? Math.min(100, Math.round((completedCount / targetCount) * 100)) : 0;
 
     days.push({
       dateStr,
@@ -37,8 +52,12 @@ export default function WeeklyBarChart({
   return (
     <Card style={styles.card}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>Last 7 Days Activity</Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Daily completion rate</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>
+          {t('progress.weeklyTitle')}
+        </Text>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+          {t('progress.weeklySubtitle')}
+        </Text>
       </View>
 
       <View style={styles.chartContainer}>
@@ -89,6 +108,9 @@ export default function WeeklyBarChart({
                 ]}
               >
                 <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
                   style={[
                     styles.dayLabel,
                     {
@@ -154,12 +176,11 @@ const styles = StyleSheet.create({
   },
   dayLabelBadge: {
     marginTop: 8,
-    paddingHorizontal: 6,
+    paddingHorizontal: 3,
     paddingVertical: 2,
     borderRadius: 6,
   },
   dayLabel: {
-    fontSize: 11,
+    fontSize: 10,
   },
 });
-

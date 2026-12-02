@@ -21,6 +21,7 @@
       }
     },
     "aab": {
+      "autoIncrement": true,
       "android": {
         "buildType": "app-bundle"
       }

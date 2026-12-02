@@ -1,8 +1,28 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { formatTime12h } from '../../utils/timeUtils';
 import Card from '../common/Card';
+
+const BURST_ANGLES = [0, 60, 120, 180, 240, 300];
+
+function blendHexColors(baseHex, tintHex, weight) {
+  const hexRegex = /^#[0-9A-Fa-f]{6}$/;
+  if (!hexRegex.test(baseHex) || !hexRegex.test(tintHex)) {
+    return baseHex;
+  }
+  const parse = (hex) => [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16),
+  ];
+  const [r1, g1, b1] = parse(baseHex);
+  const [r2, g2, b2] = parse(tintHex);
+  const toHex = (v) => Math.round(v).toString(16).padStart(2, '0');
+  return `#${toHex(r1 + (r2 - r1) * weight)}${toHex(g1 + (g2 - g1) * weight)}${toHex(b1 + (b2 - b1) * weight)}`;
+}
 
 export default function HabitCard({
   habit,
@@ -10,23 +30,68 @@ export default function HabitCard({
   streak = 0,
   onToggle,
   onPress,
-  onDelete,
   style,
 }) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const habitColor = habit.color || colors.lavender;
+  const categoryLabel = t(`categories.${habit.category}`);
+  const translatedCategory =
+    typeof categoryLabel === 'string' && !categoryLabel.startsWith('categories.')
+      ? categoryLabel
+      : habit.category;
+  const completedCardBg = blendHexColors(
+    colors.cardBackground,
+    habitColor,
+    colors.isDark ? 0.12 : 0.06
+  );
+  const completedCardBorder = blendHexColors(
+    colors.cardBackground,
+    habitColor,
+    colors.isDark ? 0.45 : 0.32
+  );
+
+  const [cardScale] = useState(() => new Animated.Value(1));
+  const [checkScale] = useState(() => new Animated.Value(1));
+  const [burstProgress] = useState(() => new Animated.Value(0));
+  const prevCompletedRef = useRef(isCompleted);
+
+  useEffect(() => {
+    const wasCompleted = prevCompletedRef.current;
+    prevCompletedRef.current = isCompleted;
+    if (!wasCompleted && isCompleted) {
+      burstProgress.setValue(0);
+      Animated.parallel([
+        Animated.sequence([
+          Animated.timing(cardScale, { toValue: 0.96, duration: 90, useNativeDriver: true }),
+          Animated.spring(cardScale, { toValue: 1, friction: 4, tension: 180, useNativeDriver: true }),
+        ]),
+        Animated.sequence([
+          Animated.timing(checkScale, { toValue: 1.28, duration: 120, useNativeDriver: true }),
+          Animated.spring(checkScale, { toValue: 1, friction: 4, tension: 180, useNativeDriver: true }),
+        ]),
+        Animated.timing(burstProgress, { toValue: 1, duration: 420, useNativeDriver: true }),
+      ]).start();
+    }
+  }, [isCompleted, cardScale, checkScale, burstProgress]);
+
+  const burstOpacity = burstProgress.interpolate({
+    inputRange: [0, 0.25, 1],
+    outputRange: [0, 1, 0],
+  });
 
   return (
-    <Card
-      style={[
-        styles.card,
-        isCompleted && {
-          borderColor: colors.isDark ? '#2D4A38' : '#D1E7DA',
-          backgroundColor: colors.isDark ? '#192820' : '#F6FAF7',
-        },
-        style,
-      ]}
-    >
+    <Animated.View style={{ transform: [{ scale: cardScale }] }}>
+      <Card
+        style={[
+          styles.card,
+          isCompleted && {
+            borderColor: completedCardBorder,
+            backgroundColor: completedCardBg,
+          },
+          style,
+        ]}
+      >
       <TouchableOpacity
         style={styles.cardContent}
         onPress={onPress}
@@ -37,15 +102,15 @@ export default function HabitCard({
           style={[
             styles.iconWrapper,
             {
-              backgroundColor: isCompleted ? `${colors.sage}25` : `${habitColor}18`,
-              borderColor: isCompleted ? colors.sage : `${habitColor}40`,
+              backgroundColor: isCompleted ? `${habitColor}25` : `${habitColor}18`,
+              borderColor: isCompleted ? habitColor : `${habitColor}40`,
             },
           ]}
         >
           <Ionicons
             name={habit.icon || 'star-outline'}
             size={22}
-            color={isCompleted ? colors.sage : habitColor}
+            color={habitColor}
           />
         </View>
 
@@ -82,9 +147,28 @@ export default function HabitCard({
               ]}
             >
               <Text style={[styles.categoryText, { color: habitColor }]}>
-                {habit.category}
+                {translatedCategory}
               </Text>
             </View>
+
+            {habit.frequency && habit.frequency !== 'daily' ? (
+              <View
+                style={[
+                  styles.reminderBadge,
+                  { backgroundColor: colors.cardBackgroundSubtle },
+                ]}
+              >
+                <Ionicons
+                  name="repeat-outline"
+                  size={11}
+                  color={colors.textSecondary}
+                  style={{ marginRight: 3 }}
+                />
+                <Text style={[styles.reminderText, { color: colors.textSecondary }]}>
+                  {t(`frequencies.${habit.frequency}`)}
+                </Text>
+              </View>
+            ) : null}
 
             {habit.reminder_enabled === 1 && habit.reminder_time ? (
               <View
@@ -100,7 +184,7 @@ export default function HabitCard({
                   style={{ marginRight: 3 }}
                 />
                 <Text style={[styles.reminderText, { color: colors.textSecondary }]}>
-                  {habit.reminder_time}
+                  {formatTime12h(habit.reminder_time)}
                 </Text>
               </View>
             ) : null}
@@ -113,34 +197,69 @@ export default function HabitCard({
                 ]}
               >
                 <Ionicons name="flame" size={12} color="#E29547" style={{ marginRight: 2 }} />
-                <Text style={styles.streakText}>{streak}d</Text>
+                <Text style={styles.streakText}>{streak}{t('common.dayUnit')}</Text>
               </View>
             )}
           </View>
         </View>
       </TouchableOpacity>
 
-      {/* Right: Checkbox Button */}
-      <TouchableOpacity
-        style={[
-          styles.checkButton,
-          isCompleted
-            ? { backgroundColor: colors.sage, borderColor: colors.sage }
-            : {
-                backgroundColor: colors.cardBackgroundSubtle,
-                borderColor: colors.border,
-              },
-        ]}
-        onPress={onToggle}
-        activeOpacity={0.7}
-      >
-        <Ionicons
-          name="checkmark"
-          size={18}
-          color={isCompleted ? '#FFFFFF' : 'transparent'}
-        />
-      </TouchableOpacity>
-    </Card>
+      {/* Right: Animated Checkbox Button + Radial Sparks */}
+      <View style={styles.checkWrap}>
+        {BURST_ANGLES.map((deg) => {
+          const rad = (deg * Math.PI) / 180;
+          const tx = burstProgress.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0, Math.cos(rad) * 26],
+          });
+          const ty = burstProgress.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0, Math.sin(rad) * 26],
+          });
+          const dotScale = burstProgress.interpolate({
+            inputRange: [0, 0.4, 1],
+            outputRange: [0.4, 1.15, 0.2],
+          });
+          return (
+            <Animated.View
+              key={deg}
+              pointerEvents="none"
+              style={[
+                styles.sparkDot,
+                {
+                  backgroundColor: habitColor,
+                  opacity: burstOpacity,
+                  transform: [{ translateX: tx }, { translateY: ty }, { scale: dotScale }],
+                },
+              ]}
+            />
+          );
+        })}
+
+        <Animated.View style={{ transform: [{ scale: checkScale }] }}>
+          <TouchableOpacity
+            style={[
+              styles.checkButton,
+              isCompleted
+                ? { backgroundColor: habitColor, borderColor: habitColor }
+                : {
+                    backgroundColor: colors.cardBackgroundSubtle,
+                    borderColor: colors.border,
+                  },
+            ]}
+            onPress={onToggle}
+            activeOpacity={0.7}
+          >
+            <Ionicons
+              name="checkmark"
+              size={18}
+              color={isCompleted ? '#FFFFFF' : 'transparent'}
+            />
+          </TouchableOpacity>
+        </Animated.View>
+      </View>
+      </Card>
+    </Animated.View>
   );
 }
 
@@ -226,6 +345,19 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#E29547',
   },
+  checkWrap: {
+    position: 'relative',
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sparkDot: {
+    position: 'absolute',
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
   checkButton: {
     width: 38,
     height: 38,
@@ -235,4 +367,3 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 });
-

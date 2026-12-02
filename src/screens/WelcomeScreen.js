@@ -1,13 +1,16 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Platform, StatusBar } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useHabits } from '../context/HabitContext';
 
 export default function WelcomeScreen({ navigation }) {
   const { colors } = useTheme();
+  const { language, languages, setLanguage, t } = useLanguage();
   const { completeOnboarding } = useHabits();
+  const insets = useSafeAreaInsets();
 
   const handleGetStarted = async () => {
     await completeOnboarding();
@@ -17,27 +20,63 @@ export default function WelcomeScreen({ navigation }) {
   const FEATURES = [
     {
       icon: 'sparkles-outline',
-      title: '100% Offline & Private',
-      description: 'Your habits stay strictly on your device in local SQLite storage. No accounts, no clouds.',
+      title: t('welcome.featureOfflineTitle'),
+      description: t('welcome.featureOfflineDesc'),
       color: colors.lavender,
     },
     {
       icon: 'flame-outline',
-      title: 'Dynamic Streaks & Analytics',
-      description: 'Watch your momentum grow with smart streaks, calendars, and detailed visual stats.',
+      title: t('welcome.featureStreakTitle'),
+      description: t('welcome.featureStreakDesc'),
       color: colors.warning,
     },
     {
       icon: 'alarm-outline',
-      title: 'Offline Reminders',
-      description: 'Never miss a check-in with scheduled device alarms that work in airplane mode.',
+      title: t('welcome.featureReminderTitle'),
+      description: t('welcome.featureReminderDesc'),
       color: colors.sage,
     },
   ];
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+    >
+      <ScrollView
+        contentContainerStyle={[
+          styles.container,
+          { paddingBottom: Math.max(insets.bottom, 20) + 24 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Quick Language Switcher */}
+        <View style={[styles.langSwitchBar, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
+          {languages.map((lang) => {
+            const active = language === lang.code;
+            return (
+              <TouchableOpacity
+                key={lang.code}
+                onPress={() => setLanguage(lang.code)}
+                style={[
+                  styles.langChip,
+                  active && { backgroundColor: colors.lavender },
+                ]}
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={[
+                    styles.langChipText,
+                    { color: active ? '#FFFFFF' : colors.textSecondary },
+                  ]}
+                >
+                  {lang.nativeLabel}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
         {/* App Logo & Branding */}
         <View style={styles.heroSection}>
           <View
@@ -50,10 +89,10 @@ export default function WelcomeScreen({ navigation }) {
           </View>
           <Text style={[styles.appName, { color: colors.textPrimary }]}>HabitFlow</Text>
           <Text style={[styles.tagline, { color: colors.lavender }]}>
-            Master Your Daily Consistency
+            {t('welcome.tagline')}
           </Text>
           <Text style={[styles.heroDescription, { color: colors.textSecondary }]}>
-            Build life-changing routines with a calm, offline-first habit tracker designed for focus and flow.
+            {t('welcome.description')}
           </Text>
         </View>
 
@@ -89,12 +128,12 @@ export default function WelcomeScreen({ navigation }) {
             onPress={handleGetStarted}
             activeOpacity={0.85}
           >
-            <Text style={styles.startButtonText}>Get Started</Text>
+            <Text style={styles.startButtonText}>{t('welcome.getStarted')}</Text>
             <Ionicons name="arrow-forward" size={20} color="#FFFFFF" style={{ marginLeft: 8 }} />
           </TouchableOpacity>
 
           <Text style={[styles.offlineNotice, { color: colors.textMuted }]}>
-            Ready to use offline • No sign-up required
+            {t('welcome.offlineNotice')}
           </Text>
         </View>
       </ScrollView>
@@ -109,9 +148,27 @@ const styles = StyleSheet.create({
   },
   container: {
     paddingHorizontal: 24,
-    paddingTop: 30,
+    paddingTop: 18,
     paddingBottom: 40,
     alignItems: 'center',
+  },
+  langSwitchBar: {
+    flexDirection: 'row',
+    alignSelf: 'flex-end',
+    padding: 3,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginBottom: 14,
+    gap: 2,
+  },
+  langChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+  langChipText: {
+    fontSize: 11.5,
+    fontWeight: '700',
   },
   heroSection: {
     alignItems: 'center',
@@ -206,4 +263,3 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
 });
-

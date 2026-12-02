@@ -34,20 +34,10 @@ export function ThemeProvider({ children }) {
     }
   };
 
-  const setThemeMode = async (mode) => {
-    if (mode !== 'light' && mode !== 'dark') return;
-    setThemeModeState(mode);
-    try {
-      await setSetting('theme', mode);
-    } catch (err) {
-      console.warn('Failed to persist theme:', err);
-    }
-  };
-
   const colors = themeMode === 'dark' ? darkTheme : lightTheme;
 
   return (
-    <ThemeContext.Provider value={{ themeMode, isDark: themeMode === 'dark', colors, toggleTheme, setThemeMode, isLoaded }}>
+    <ThemeContext.Provider value={{ themeMode, isDark: themeMode === 'dark', colors, toggleTheme, isLoaded }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -60,4 +50,3 @@ export function useTheme() {
   }
   return context;
 }
-

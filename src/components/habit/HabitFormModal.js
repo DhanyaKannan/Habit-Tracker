@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -11,11 +11,15 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  StatusBar,
 } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { HABIT_CATEGORIES, HABIT_COLORS, HABIT_ICONS } from '../../constants/theme';
+import { parse24hTime, to24hTime } from '../../utils/timeUtils';
+import { getTargetDaysForFrequency } from '../../utils/habitSchedule';
+import CompactTimePicker from './CompactTimePicker';
 
 export default function HabitFormModal({
   visible,
@@ -25,6 +29,8 @@ export default function HabitFormModal({
   onDelete,
 }) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -34,9 +40,25 @@ export default function HabitFormModal({
   const [icon, setIcon] = useState(HABIT_ICONS[0]);
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [reminderTime, setReminderTime] = useState('08:00');
+  const [hourInput, setHourInput] = useState('08');
+  const [minuteInput, setMinuteInput] = useState('00');
+  const [period, setPeriod] = useState('AM');
   const [error, setError] = useState('');
+  const [prevHabit, setPrevHabit] = useState(habit);
+  const [prevVisible, setPrevVisible] = useState(visible);
 
-  useEffect(() => {
+  const apply24hTime = (time24) => {
+    const parsed = parse24hTime(time24);
+    const normalized24 = to24hTime(parsed.hour12, parsed.minute, parsed.period);
+    setReminderTime(normalized24);
+    setHourInput(String(parsed.hour12).padStart(2, '0'));
+    setMinuteInput(String(parsed.minute).padStart(2, '0'));
+    setPeriod(parsed.period);
+  };
+
+  if (habit !== prevHabit || visible !== prevVisible) {
+    setPrevHabit(habit);
+    setPrevVisible(visible);
     if (habit) {
       setName(habit.name || '');
       setDescription(habit.description || '');
@@ -45,7 +67,7 @@ export default function HabitFormModal({
       setColor(habit.color || HABIT_COLORS[0]);
       setIcon(habit.icon || HABIT_ICONS[0]);
       setReminderEnabled(habit.reminder_enabled === 1);
-      setReminderTime(habit.reminder_time || '08:00');
+      apply24hTime(habit.reminder_time || '08:00');
     } else {
       setName('');
       setDescription('');
@@ -54,15 +76,98 @@ export default function HabitFormModal({
       setColor(HABIT_COLORS[0]);
       setIcon(HABIT_ICONS[0]);
       setReminderEnabled(false);
-      setReminderTime('08:00');
+      apply24hTime('08:00');
     }
     setError('');
-  }, [habit, visible]);
+  }
+
+  const getSafeParts = () => {
+    const fallback = parse24hTime(reminderTime);
+    const parsedHour = parseInt(hourInput, 10);
+    const parsedMin = parseInt(minuteInput, 10);
+    const h = !Number.isNaN(parsedHour) && parsedHour >= 1 && parsedHour <= 12
+      ? parsedHour
+      : fallback.hour12;
+    const m = !Number.isNaN(parsedMin) && parsedMin >= 0 && parsedMin <= 59
+      ? parsedMin
+      : fallback.minute;
+    return { h, m };
+  };
+
+  const handleHourChange = (txt) => {
+    const digits = txt.replace(/[^0-9]/g, '').slice(0, 2);
+    setHourInput(digits);
+    const parsed = parseInt(digits, 10);
+    if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= 12) {
+      const { m } = getSafeParts();
+      setReminderTime(to24hTime(parsed, m, period));
+    }
+    if (error) setError('');
+  };
+
+  const handleMinuteChange = (txt) => {
+    const digits = txt.replace(/[^0-9]/g, '').slice(0, 2);
+    setMinuteInput(digits);
+    const parsed = parseInt(digits, 10);
+    if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 59) {
+      const { h } = getSafeParts();
+      setReminderTime(to24hTime(h, parsed, period));
+    }
+    if (error) setError('');
+  };
+
+  const handleHourBlur = () => {
+    const parsed = parseInt(hourInput, 10);
+    const clamped = Number.isNaN(parsed)
+      ? parse24hTime(reminderTime).hour12
+      : Math.min(12, Math.max(1, parsed));
+    const { m } = getSafeParts();
+    setHourInput(String(clamped).padStart(2, '0'));
+    setReminderTime(to24hTime(clamped, m, period));
+  };
+
+  const handleMinuteBlur = () => {
+    const parsed = parseInt(minuteInput, 10);
+    const clamped = Number.isNaN(parsed)
+      ? parse24hTime(reminderTime).minute
+      : Math.min(59, Math.max(0, parsed));
+    const { h } = getSafeParts();
+    setMinuteInput(String(clamped).padStart(2, '0'));
+    setReminderTime(to24hTime(h, clamped, period));
+  };
+
+  const handlePeriodChange = (nextPeriod) => {
+    const { h, m } = getSafeParts();
+    setPeriod(nextPeriod);
+    setHourInput(String(h).padStart(2, '0'));
+    setMinuteInput(String(m).padStart(2, '0'));
+    setReminderTime(to24hTime(h, m, nextPeriod));
+  };
 
   const handleSave = () => {
     if (!name.trim()) {
-      setError('Please provide a name for this habit.');
+      setError(t('form.nameError'));
       return;
+    }
+
+    let finalReminderTime = null;
+    if (reminderEnabled) {
+      const parsedHour = parseInt(hourInput, 10);
+      const parsedMin = parseInt(minuteInput, 10);
+      if (
+        hourInput.trim() === '' ||
+        minuteInput.trim() === '' ||
+        Number.isNaN(parsedHour) ||
+        Number.isNaN(parsedMin) ||
+        parsedHour < 1 ||
+        parsedHour > 12 ||
+        parsedMin < 0 ||
+        parsedMin > 59
+      ) {
+        setError(t('form.timeError'));
+        return;
+      }
+      finalReminderTime = to24hTime(parsedHour, parsedMin, period);
     }
 
     const payload = {
@@ -70,49 +175,58 @@ export default function HabitFormModal({
       description: description.trim(),
       category,
       frequency,
+      target_days: getTargetDaysForFrequency(frequency),
       color,
       icon,
       reminder_enabled: reminderEnabled ? 1 : 0,
-      reminder_time: reminderEnabled ? reminderTime : null,
+      reminder_time: finalReminderTime,
     };
 
     onSave(payload);
     onClose();
   };
 
-  const TIME_PRESETS = [
-    '06:30', '07:30', '08:30', '09:00',
-    '12:30', '18:00', '20:00', '21:30'
-  ];
-
   return (
     <Modal
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
+      statusBarTranslucent
+      navigationBarTranslucent
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
         style={{ flex: 1, backgroundColor: colors.background }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         {/* Header */}
-        <View style={[styles.header, { backgroundColor: colors.cardBackground, borderBottomColor: colors.border }]}>
-          <TouchableOpacity onPress={onClose} style={styles.headerButton}>
-            <Text style={[styles.cancelText, { color: colors.textSecondary }]}>Cancel</Text>
-          </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
-            {habit ? 'Edit Habit' : 'New Habit'}
-          </Text>
-          <TouchableOpacity onPress={handleSave} style={[styles.saveButton, { backgroundColor: colors.lavender }]}>
-            <Text style={styles.saveButtonText}>Save</Text>
-          </TouchableOpacity>
-        </View>
+        <SafeAreaView
+          edges={['top', 'left', 'right']}
+          style={{ backgroundColor: colors.cardBackground }}
+        >
+          <View style={[styles.header, { backgroundColor: colors.cardBackground, borderBottomColor: colors.border }]}>
+            <TouchableOpacity onPress={onClose} style={styles.headerButton}>
+              <Text style={[styles.cancelText, { color: colors.textSecondary }]}>
+                {t('common.cancel')}
+              </Text>
+            </TouchableOpacity>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+              {habit ? t('form.editTitle') : t('form.newTitle')}
+            </Text>
+            <TouchableOpacity onPress={handleSave} style={[styles.saveButton, { backgroundColor: colors.lavender }]}>
+              <Text style={styles.saveButtonText}>{t('common.save')}</Text>
+            </TouchableOpacity>
+          </View>
+        </SafeAreaView>
 
         <ScrollView
           style={styles.container}
-          contentContainerStyle={styles.contentContainer}
+          contentContainerStyle={[
+            styles.contentContainer,
+            { paddingBottom: Math.max(insets.bottom, 20) + 24 },
+          ]}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
           {error ? (
             <View style={[styles.errorBox, { backgroundColor: colors.dangerLight, borderColor: colors.danger }]}>
@@ -138,17 +252,19 @@ export default function HabitFormModal({
             </View>
             <View style={{ flex: 1, marginLeft: 14 }}>
               <Text style={[styles.previewName, { color: colors.textPrimary }]}>
-                {name.trim() || 'Habit Name'}
+                {name.trim() || t('form.defaultName')}
               </Text>
               <Text style={[styles.previewSub, { color: colors.textSecondary }]}>
-                {category} • {frequency.toUpperCase()}
+                {t(`categories.${category}`)} • {t(`frequencies.${frequency}`)}
               </Text>
             </View>
           </View>
 
           {/* Name Input */}
           <View style={styles.section}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>HABIT NAME *</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {t('form.habitNameLabel')}
+            </Text>
             <TextInput
               style={[
                 styles.input,
@@ -158,7 +274,7 @@ export default function HabitFormModal({
                   color: colors.textPrimary,
                 },
               ]}
-              placeholder="e.g. Drink 2L of water, Morning Jog"
+              placeholder={t('form.habitNamePlaceholder')}
               placeholderTextColor={colors.textMuted}
               value={name}
               onChangeText={(txt) => {
@@ -171,7 +287,9 @@ export default function HabitFormModal({
 
           {/* Description Input */}
           <View style={styles.section}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>DESCRIPTION / NOTES</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {t('form.descriptionLabel')}
+            </Text>
             <TextInput
               style={[
                 styles.input,
@@ -182,7 +300,7 @@ export default function HabitFormModal({
                   color: colors.textPrimary,
                 },
               ]}
-              placeholder="Why does this habit matter to you? (optional)"
+              placeholder={t('form.descriptionPlaceholder')}
               placeholderTextColor={colors.textMuted}
               value={description}
               onChangeText={setDescription}
@@ -194,7 +312,9 @@ export default function HabitFormModal({
 
           {/* Category Selection */}
           <View style={styles.section}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>CATEGORY</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {t('form.categoryLabel')}
+            </Text>
             <View style={styles.chipRow}>
               {HABIT_CATEGORIES.map((cat) => {
                 const isSelected = category === cat.name;
@@ -228,7 +348,7 @@ export default function HabitFormModal({
                         },
                       ]}
                     >
-                      {cat.name}
+                      {t(`categories.${cat.name}`)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -238,12 +358,14 @@ export default function HabitFormModal({
 
           {/* Frequency */}
           <View style={styles.section}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>FREQUENCY</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {t('form.frequencyLabel')}
+            </Text>
             <View style={styles.frequencyRow}>
               {[
-                { id: 'daily', label: 'Everyday' },
-                { id: 'weekdays', label: 'Weekdays' },
-                { id: 'weekends', label: 'Weekends' },
+                { id: 'daily', label: t('frequencies.daily') },
+                { id: 'weekdays', label: t('frequencies.weekdays') },
+                { id: 'weekends', label: t('frequencies.weekends') },
               ].map((f) => {
                 const isSelected = frequency === f.id;
                 return (
@@ -278,7 +400,9 @@ export default function HabitFormModal({
 
           {/* Color Selector */}
           <View style={styles.section}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>COLOR ACCENT</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {t('form.colorLabel')}
+            </Text>
             <View style={styles.colorsGrid}>
               {HABIT_COLORS.map((c) => {
                 const isSelected = color === c;
@@ -304,7 +428,9 @@ export default function HabitFormModal({
 
           {/* Icon Selector */}
           <View style={styles.section}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>ICON</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {t('form.iconLabel')}
+            </Text>
             <View style={styles.iconsGrid}>
               {HABIT_ICONS.map((ic) => {
                 const isSelected = icon === ic;
@@ -350,10 +476,10 @@ export default function HabitFormModal({
                 />
                 <View>
                   <Text style={[styles.reminderTitle, { color: colors.textPrimary }]}>
-                    Daily Offline Reminder
+                    {t('form.reminderTitle')}
                   </Text>
                   <Text style={[styles.reminderSubtitle, { color: colors.textSecondary }]}>
-                    Local notification on your device
+                    {t('form.reminderSubtitle')}
                   </Text>
                 </View>
               </View>
@@ -366,41 +492,19 @@ export default function HabitFormModal({
             </View>
 
             {reminderEnabled && (
-              <View style={styles.timePickerContainer}>
-                <Text style={[styles.timeLabel, { color: colors.textSecondary }]}>
-                  Select Reminder Time:
-                </Text>
-                <View style={styles.timePresetsRow}>
-                  {TIME_PRESETS.map((t) => {
-                    const isSelected = reminderTime === t;
-                    return (
-                      <TouchableOpacity
-                        key={t}
-                        onPress={() => setReminderTime(t)}
-                        style={[
-                          styles.timeChip,
-                          {
-                            backgroundColor: isSelected ? colors.lavender : colors.cardBackgroundSubtle,
-                            borderColor: isSelected ? colors.lavender : colors.border,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.timeChipText,
-                            {
-                              color: isSelected ? '#FFFFFF' : colors.textPrimary,
-                              fontWeight: isSelected ? '700' : '500',
-                            },
-                          ]}
-                        >
-                          {t}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
+              <CompactTimePicker
+                reminderTime={reminderTime}
+                hourInput={hourInput}
+                minuteInput={minuteInput}
+                period={period}
+                onHourChange={handleHourChange}
+                onMinuteChange={handleMinuteChange}
+                onHourBlur={handleHourBlur}
+                onMinuteBlur={handleMinuteBlur}
+                onPeriodChange={handlePeriodChange}
+                onSelectTime24={apply24hTime}
+                accentColor={color}
+              />
             )}
           </View>
 
@@ -409,12 +513,12 @@ export default function HabitFormModal({
             <TouchableOpacity
               onPress={() => {
                 Alert.alert(
-                  'Delete Habit',
-                  `Are you sure you want to delete "${habit.name}"? All completion history for this habit will also be removed.`,
+                  t('form.deleteConfirmTitle'),
+                  t('form.deleteConfirmMsg', { name: habit.name }),
                   [
-                    { text: 'Cancel', style: 'cancel' },
+                    { text: t('common.cancel'), style: 'cancel' },
                     {
-                      text: 'Delete',
+                      text: t('common.delete'),
                       style: 'destructive',
                       onPress: () => {
                         onDelete(habit.id);
@@ -432,7 +536,7 @@ export default function HabitFormModal({
             >
               <Ionicons name="trash-outline" size={18} color={colors.danger} style={{ marginRight: 8 }} />
               <Text style={[styles.deleteButtonText, { color: colors.danger }]}>
-                Delete Habit
+                {t('form.deleteHabit')}
               </Text>
             </TouchableOpacity>
           )}
@@ -450,8 +554,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ? StatusBar.currentHeight + 14 : 44) : 14,
-    paddingBottom: 14,
+    paddingVertical: 14,
     borderBottomWidth: 1,
   },
   headerTitle: {
@@ -622,31 +725,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
-  timePickerContainer: {
-    marginTop: 14,
-    paddingTop: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#DDD',
-  },
-  timeLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: 10,
-  },
-  timePresetsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  timeChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  timeChipText: {
-    fontSize: 13,
-  },
   deleteButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -661,4 +739,3 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
-

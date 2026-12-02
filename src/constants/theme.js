@@ -109,6 +109,18 @@ export const HABIT_COLORS = [
   '#00F5D4', // Mint
   '#588157', // Forest
   '#6C757D', // Slate
+  '#D4AF37', // Royal Gold
+  '#F4A261', // Sunset Peach
+  '#E63946', // Crimson Ruby
+  '#FF6B9D', // Blossom Pink
+  '#6366F1', // Indigo
+  '#3A5A98', // Cobalt Blue
+  '#10B981', // Emerald
+  '#84CC16', // Lime Leaf
+  '#F59E0B', // Marigold
+  '#A47148', // Warm Mocha
+  '#8D5B8B', // Plum
+  '#14B8A6', // Aqua Jade
 ];
 
 export const HABIT_ICONS = [
@@ -142,4 +154,3 @@ export const AVATAR_OPTIONS = [
   '🌱', '🌿', '🦁', '🦉', '🚀', '⭐', '⚡', '🎯', 
   '🧘‍♂️', '🏃‍♀️', '🎨', '📚', '☕', '🌟', '💎', '🔥'
 ];
-

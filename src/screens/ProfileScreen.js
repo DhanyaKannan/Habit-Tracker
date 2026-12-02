@@ -9,12 +9,14 @@ import {
   Switch,
   Alert,
   Modal,
+  KeyboardAvoidingView,
   Platform,
   StatusBar,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useHabits } from '../context/HabitContext';
 import { AVATAR_OPTIONS } from '../constants/theme';
 import Header from '../components/common/Header';
@@ -22,7 +24,9 @@ import Card from '../components/common/Card';
 import ConfirmModal from '../components/common/ConfirmModal';
 
 export default function ProfileScreen({ navigation }) {
-  const { colors, themeMode, toggleTheme, setThemeMode, isDark } = useTheme();
+  const { colors, toggleTheme, isDark } = useTheme();
+  const { language, languageMeta, languages, setLanguage, t } = useLanguage();
+  const insets = useSafeAreaInsets();
   const {
     userProfile,
     updateProfile,
@@ -38,6 +42,7 @@ export default function ProfileScreen({ navigation }) {
 
   // Modals state
   const [resetModalVisible, setResetModalVisible] = useState(false);
+  const [languageModalVisible, setLanguageModalVisible] = useState(false);
 
   const handleSaveProfile = async () => {
     await updateProfile({
@@ -46,24 +51,27 @@ export default function ProfileScreen({ navigation }) {
       goal: goal.trim(),
     });
     setIsEditingProfile(false);
-    Alert.alert('Profile Updated', 'Your profile details have been saved.');
+    Alert.alert(t('profile.profileUpdatedTitle'), t('profile.profileUpdatedMsg'));
   };
 
   const handleConfirmReset = async () => {
     try {
       await resetAll();
       setResetModalVisible(false);
-      Alert.alert('Reset Complete', 'All habits and completion history have been reset.');
+      Alert.alert(t('profile.resetCompleteTitle'), t('profile.resetCompleteMsg'));
     } catch (err) {
-      Alert.alert('Reset Failed', err.message);
+      Alert.alert(t('profile.resetFailedTitle'), err.message);
     }
   };
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+    >
       <Header
-        title="Profile & Settings"
-        subtitle="Customization & offline data"
+        title={t('profile.title')}
+        subtitle={t('profile.subtitle')}
       />
 
       <ScrollView
@@ -90,7 +98,7 @@ export default function ProfileScreen({ navigation }) {
                 {userProfile.name}
               </Text>
               <Text style={[styles.profileGoal, { color: colors.textSecondary }]}>
-                "{userProfile.goal}"
+                {`\u201C${userProfile.goal}\u201D`}
               </Text>
             </View>
 
@@ -113,16 +121,20 @@ export default function ProfileScreen({ navigation }) {
         <View style={[styles.offlineBanner, { backgroundColor: `${colors.sage}15`, borderColor: colors.sage }]}>
           <Ionicons name="cloud-offline-outline" size={20} color={colors.sage} style={{ marginRight: 10 }} />
           <View style={{ flex: 1 }}>
-            <Text style={[styles.offlineTitle, { color: colors.sage }]}>100% Offline App</Text>
+            <Text style={[styles.offlineTitle, { color: colors.sage }]}>
+              {t('profile.offlineTitle')}
+            </Text>
             <Text style={[styles.offlineSub, { color: colors.textSecondary }]}>
-              All data is stored securely in local SQLite database. No internet or account needed.
+              {t('profile.offlineDesc')}
             </Text>
           </View>
         </View>
 
         {/* Section: Appearance / Theme */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>APPEARANCE</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+            {t('profile.appearanceSection')}
+          </Text>
           <Card style={styles.cardGroup}>
             <View style={styles.rowBetween}>
               <View style={styles.rowLeft}>
@@ -133,9 +145,11 @@ export default function ProfileScreen({ navigation }) {
                   style={{ marginRight: 12 }}
                 />
                 <View>
-                  <Text style={[styles.itemTitle, { color: colors.textPrimary }]}>Dark Theme</Text>
+                  <Text style={[styles.itemTitle, { color: colors.textPrimary }]}>
+                    {t('profile.darkTheme')}
+                  </Text>
                   <Text style={[styles.itemSub, { color: colors.textSecondary }]}>
-                    {isDark ? 'Deep night mode enabled' : 'Cream & Lavender light mode'}
+                    {isDark ? t('profile.darkThemeOn') : t('profile.darkThemeOff')}
                   </Text>
                 </View>
               </View>
@@ -149,9 +163,50 @@ export default function ProfileScreen({ navigation }) {
           </Card>
         </View>
 
+        {/* Section: Language */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+            {t('profile.languageSection')}
+          </Text>
+          <Card style={styles.cardGroup}>
+            <TouchableOpacity
+              style={styles.actionRow}
+              onPress={() => setLanguageModalVisible(true)}
+              activeOpacity={0.7}
+            >
+              <View style={styles.rowLeft}>
+                <Ionicons
+                  name="language-outline"
+                  size={20}
+                  color={colors.lavender}
+                  style={{ marginRight: 12 }}
+                />
+                <View>
+                  <Text style={[styles.itemTitle, { color: colors.textPrimary }]}>
+                    {t('profile.appLanguage')}
+                  </Text>
+                  <Text style={[styles.itemSub, { color: colors.textSecondary }]}>
+                    {languageMeta.nativeLabel} ({languageMeta.label})
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.languageRightGroup}>
+                <View style={[styles.langBadge, { backgroundColor: colors.lavenderLight }]}>
+                  <Text style={[styles.langBadgeText, { color: colors.lavender }]}>
+                    {languageMeta.short}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              </View>
+            </TouchableOpacity>
+          </Card>
+        </View>
+
         {/* Section: Notifications */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>NOTIFICATIONS</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+            {t('profile.notificationsSection')}
+          </Text>
           <Card style={styles.cardGroup}>
             <View style={styles.rowBetween}>
               <View style={styles.rowLeft}>
@@ -162,9 +217,11 @@ export default function ProfileScreen({ navigation }) {
                   style={{ marginRight: 12 }}
                 />
                 <View>
-                  <Text style={[styles.itemTitle, { color: colors.textPrimary }]}>Habit Reminders</Text>
+                  <Text style={[styles.itemTitle, { color: colors.textPrimary }]}>
+                    {t('profile.habitReminders')}
+                  </Text>
                   <Text style={[styles.itemSub, { color: colors.textSecondary }]}>
-                    Enable local Android alerts
+                    {t('profile.habitRemindersSub')}
                   </Text>
                 </View>
               </View>
@@ -180,7 +237,9 @@ export default function ProfileScreen({ navigation }) {
 
         {/* Section: Data Management */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>DATA MANAGEMENT</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+            {t('profile.dataSection')}
+          </Text>
           <Card style={styles.cardGroup}>
             <TouchableOpacity
               style={styles.actionRow}
@@ -196,10 +255,10 @@ export default function ProfileScreen({ navigation }) {
                 />
                 <View>
                   <Text style={[styles.itemTitle, { color: colors.danger }]}>
-                    Reset All Data
+                    {t('profile.resetAllData')}
                   </Text>
                   <Text style={[styles.itemSub, { color: colors.textSecondary }]}>
-                    Erase all logs and restore starter habits
+                    {t('profile.resetAllDataSub')}
                   </Text>
                 </View>
               </View>
@@ -208,117 +267,239 @@ export default function ProfileScreen({ navigation }) {
           </Card>
         </View>
 
-        {/* App Info Footer */}
-        <View style={styles.footerInfo}>
-          <Text style={[styles.footerText, { color: colors.textMuted }]}>
-            HabitFlow v1.0.0 (Offline Edition)
-          </Text>
-          <Text style={[styles.footerSub, { color: colors.textMuted }]}>
-            Built with Expo, SQLite & React Native
-          </Text>
-        </View>
-
         <View style={{ height: 40 }} />
       </ScrollView>
 
-      {/* Edit Profile Modal */}
+      {/* Language Selection Modal */}
       <Modal
-        visible={isEditingProfile}
-        animationType="slide"
+        visible={languageModalVisible}
+        animationType="fade"
         transparent
-        onRequestClose={() => setIsEditingProfile(false)}
+        statusBarTranslucent
+        navigationBarTranslucent
+        onRequestClose={() => setLanguageModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
+        <View
+          style={[
+            styles.modalOverlay,
+            {
+              paddingTop: Math.max(insets.top, 20),
+              paddingBottom: Math.max(insets.bottom, 20),
+              paddingLeft: Math.max(insets.left, 20),
+              paddingRight: Math.max(insets.right, 20),
+            },
+          ]}
+        >
           <View
             style={[
               styles.editModalContainer,
               { backgroundColor: colors.cardBackground, borderColor: colors.border },
             ]}
           >
-            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Edit Profile</Text>
+            <Text style={[styles.modalTitle, { color: colors.textPrimary, marginBottom: 4 }]}>
+              {t('profile.languageModalTitle')}
+            </Text>
+            <Text style={[styles.langModalSub, { color: colors.textSecondary }]}>
+              {t('profile.languageModalSubtitle')}
+            </Text>
 
-            {/* Avatar Selector */}
-            <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>SELECT AVATAR</Text>
-            <View style={styles.avatarGrid}>
-              {AVATAR_OPTIONS.map((item) => {
-                const isSelected = avatar === item;
+            <View style={styles.langList}>
+              {languages.map((lang) => {
+                const isSelected = language === lang.code;
                 return (
                   <TouchableOpacity
-                    key={item}
+                    key={lang.code}
                     style={[
-                      styles.avatarOption,
+                      styles.langOptionRow,
                       {
-                        backgroundColor: isSelected ? colors.lavenderLight : colors.cardBackgroundSubtle,
+                        backgroundColor: isSelected
+                          ? `${colors.lavender}16`
+                          : colors.cardBackgroundSubtle,
                         borderColor: isSelected ? colors.lavender : colors.border,
                       },
                     ]}
-                    onPress={() => setAvatar(item)}
+                    onPress={async () => {
+                      await setLanguage(lang.code);
+                      setLanguageModalVisible(false);
+                    }}
+                    activeOpacity={0.75}
                   >
-                    <Text style={{ fontSize: 22 }}>{item}</Text>
+                    <View style={styles.langOptionLeft}>
+                      <View
+                        style={[
+                          styles.langCodeCircle,
+                          {
+                            backgroundColor: isSelected ? colors.lavender : colors.cardBackground,
+                            borderColor: isSelected ? colors.lavender : colors.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.langCodeText,
+                            { color: isSelected ? '#FFFFFF' : colors.textPrimary },
+                          ]}
+                        >
+                          {lang.code.toUpperCase()}
+                        </Text>
+                      </View>
+                      <View>
+                        <Text style={[styles.langNativeText, { color: colors.textPrimary }]}>
+                          {lang.nativeLabel}
+                        </Text>
+                        <Text style={[styles.langSubText, { color: colors.textSecondary }]}>
+                          {lang.label} • {lang.subtitle}
+                        </Text>
+                      </View>
+                    </View>
+                    {isSelected ? (
+                      <Ionicons name="checkmark-circle" size={22} color={colors.lavender} />
+                    ) : null}
                   </TouchableOpacity>
                 );
               })}
             </View>
 
-            {/* Name Input */}
-            <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>NAME</Text>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: colors.cardBackgroundSubtle,
-                  borderColor: colors.border,
-                  color: colors.textPrimary,
-                },
-              ]}
-              value={name}
-              onChangeText={setName}
-              placeholder="Your Name"
-              placeholderTextColor={colors.textMuted}
-            />
-
-            {/* Goal Input */}
-            <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>PERSONAL MOTTO / GOAL</Text>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: colors.cardBackgroundSubtle,
-                  borderColor: colors.border,
-                  color: colors.textPrimary,
-                },
-              ]}
-              value={goal}
-              onChangeText={setGoal}
-              placeholder="Your focus or goal"
-              placeholderTextColor={colors.textMuted}
-            />
-
-            <View style={styles.modalBtnRow}>
-              <TouchableOpacity
-                style={[styles.modalCancelBtn, { borderColor: colors.border }]}
-                onPress={() => setIsEditingProfile(false)}
-              >
-                <Text style={[styles.modalCancelText, { color: colors.textSecondary }]}>Cancel</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.modalSaveBtn, { backgroundColor: colors.lavender }]}
-                onPress={handleSaveProfile}
-              >
-                <Text style={styles.modalSaveText}>Save</Text>
-              </TouchableOpacity>
-            </View>
+            <TouchableOpacity
+              style={[styles.langCloseBtn, { borderColor: colors.border }]}
+              onPress={() => setLanguageModalVisible(false)}
+            >
+              <Text style={[styles.modalCancelText, { color: colors.textSecondary }]}>
+                {t('common.cancel')}
+              </Text>
+            </TouchableOpacity>
           </View>
         </View>
+      </Modal>
+
+      {/* Edit Profile Modal */}
+      <Modal
+        visible={isEditingProfile}
+        animationType="slide"
+        transparent
+        statusBarTranslucent
+        navigationBarTranslucent
+        onRequestClose={() => setIsEditingProfile(false)}
+      >
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <View
+            style={[
+              styles.modalOverlay,
+              {
+                paddingTop: Math.max(insets.top, 20),
+                paddingBottom: Math.max(insets.bottom, 20),
+                paddingLeft: Math.max(insets.left, 20),
+                paddingRight: Math.max(insets.right, 20),
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.editModalContainer,
+                { backgroundColor: colors.cardBackground, borderColor: colors.border, maxHeight: '100%' },
+              ]}
+            >
+              <ScrollView showsVerticalScrollIndicator={false} bounces={false} keyboardShouldPersistTaps="handled">
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
+                  {t('profile.editProfileTitle')}
+                </Text>
+
+                {/* Avatar Selector */}
+                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+                  {t('profile.selectAvatar')}
+                </Text>
+                <View style={styles.avatarGrid}>
+                  {AVATAR_OPTIONS.map((item) => {
+                    const isSelected = avatar === item;
+                    return (
+                      <TouchableOpacity
+                        key={item}
+                        style={[
+                          styles.avatarOption,
+                          {
+                            backgroundColor: isSelected ? colors.lavenderLight : colors.cardBackgroundSubtle,
+                            borderColor: isSelected ? colors.lavender : colors.border,
+                          },
+                        ]}
+                        onPress={() => setAvatar(item)}
+                      >
+                        <Text style={{ fontSize: 22 }}>{item}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                {/* Name Input */}
+                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+                  {t('profile.nameLabel')}
+                </Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: colors.cardBackgroundSubtle,
+                      borderColor: colors.border,
+                      color: colors.textPrimary,
+                    },
+                  ]}
+                  value={name}
+                  onChangeText={setName}
+                  placeholder={t('profile.namePlaceholder')}
+                  placeholderTextColor={colors.textMuted}
+                />
+
+                {/* Goal Input */}
+                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+                  {t('profile.goalLabel')}
+                </Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: colors.cardBackgroundSubtle,
+                      borderColor: colors.border,
+                      color: colors.textPrimary,
+                    },
+                  ]}
+                  value={goal}
+                  onChangeText={setGoal}
+                  placeholder={t('profile.goalPlaceholder')}
+                  placeholderTextColor={colors.textMuted}
+                />
+
+                <View style={styles.modalBtnRow}>
+                  <TouchableOpacity
+                    style={[styles.modalCancelBtn, { borderColor: colors.border }]}
+                    onPress={() => setIsEditingProfile(false)}
+                  >
+                    <Text style={[styles.modalCancelText, { color: colors.textSecondary }]}>
+                      {t('common.cancel')}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.modalSaveBtn, { backgroundColor: colors.lavender }]}
+                    onPress={handleSaveProfile}
+                  >
+                    <Text style={styles.modalSaveText}>{t('common.save')}</Text>
+                  </TouchableOpacity>
+                </View>
+              </ScrollView>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Reset Confirmation Dialog */}
       <ConfirmModal
         visible={resetModalVisible}
-        title="Reset All Data?"
-        message="This will permanently delete all your custom habits, completion logs, and streak history. This action cannot be undone."
-        confirmLabel="Erase & Reset"
+        title={t('profile.resetConfirmTitle')}
+        message={t('profile.resetConfirmMsg')}
+        confirmLabel={t('profile.resetConfirmBtn')}
+        cancelLabel={t('common.cancel')}
         isDestructive
         onConfirm={handleConfirmReset}
         onCancel={() => setResetModalVisible(false)}
@@ -442,23 +623,6 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     marginTop: 2,
   },
-  divider: {
-    height: 1,
-    marginHorizontal: 16,
-  },
-  footerInfo: {
-    alignItems: 'center',
-    marginTop: 10,
-    marginBottom: 10,
-  },
-  footerText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  footerSub: {
-    fontSize: 11,
-    marginTop: 2,
-  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -533,5 +697,67 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
+  languageRightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  langBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+  langBadgeText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  langModalSub: {
+    fontSize: 12.5,
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  langList: {
+    gap: 10,
+    marginBottom: 16,
+  },
+  langOptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1.5,
+  },
+  langOptionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  langCodeCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  langCodeText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  langNativeText: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  langSubText: {
+    fontSize: 11.5,
+    marginTop: 1,
+  },
+  langCloseBtn: {
+    paddingVertical: 11,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
 });
-

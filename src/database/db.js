@@ -1,10 +1,11 @@
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
+import { getScheduledHabitsForDate } from '../utils/habitSchedule';
 
 // Safe dynamic require for expo-sqlite to prevent crash in Expo Go clients
 let SQLiteModule = null;
 try {
   SQLiteModule = require('expo-sqlite');
-} catch (e) {
+} catch (_e) {
   SQLiteModule = null;
 }
 
@@ -12,7 +13,9 @@ let dbInstance = null;
 let useSQLite = false;
 
 // Local file storage fallback for Expo Go
-const FILE_STORE_PATH = `${FileSystem.documentDirectory}habitflow_offline_store.json`;
+const FILE_STORE_PATH = FileSystem.documentDirectory
+  ? `${FileSystem.documentDirectory}habitflow_offline_store.json`
+  : null;
 let memoryStore = {
   habits: [],
   habit_logs: [],
@@ -84,6 +87,7 @@ const STARTER_HABITS = [
 
 const DEFAULT_SETTINGS = {
   theme: 'light',
+  language: 'en',
   user_name: 'Habit Achiever',
   user_avatar: '🌱',
   user_goal: 'Building daily consistency and focus',
@@ -92,6 +96,7 @@ const DEFAULT_SETTINGS = {
 };
 
 async function saveFileStore() {
+  if (!FILE_STORE_PATH) return;
   try {
     await FileSystem.writeAsStringAsync(
       FILE_STORE_PATH,
@@ -104,20 +109,22 @@ async function saveFileStore() {
 }
 
 async function loadFileStore() {
-  try {
-    const info = await FileSystem.getInfoAsync(FILE_STORE_PATH);
-    if (info.exists) {
-      const content = await FileSystem.readAsStringAsync(FILE_STORE_PATH, {
-        encoding: FileSystem.EncodingType.UTF8,
-      });
-      const parsed = JSON.parse(content);
-      if (parsed && Array.isArray(parsed.habits)) {
-        memoryStore = parsed;
-        return;
+  if (FILE_STORE_PATH) {
+    try {
+      const info = await FileSystem.getInfoAsync(FILE_STORE_PATH);
+      if (info.exists) {
+        const content = await FileSystem.readAsStringAsync(FILE_STORE_PATH, {
+          encoding: FileSystem.EncodingType.UTF8,
+        });
+        const parsed = JSON.parse(content);
+        if (parsed && Array.isArray(parsed.habits)) {
+          memoryStore = parsed;
+          return;
+        }
       }
+    } catch (err) {
+      console.warn('Error reading store file:', err);
     }
-  } catch (err) {
-    console.warn('Error reading store file:', err);
   }
 
   // Seed default store
@@ -190,8 +197,7 @@ export async function initDatabase() {
       dbInstance = db;
       useSQLite = true;
       return db;
-    } catch (err) {
-      console.log('Native SQLite not available in this client, using persistent offline file storage:', err.message);
+    } catch (_err) {
       useSQLite = false;
       dbInstance = null;
     }
@@ -212,13 +218,6 @@ export async function getAllHabits() {
   return memoryStore.habits
     .filter((h) => !h.archived)
     .sort((a, b) => b.id - a.id);
-}
-
-export async function getHabitById(id) {
-  if (useSQLite && dbInstance) {
-    return await dbInstance.getFirstAsync('SELECT * FROM habits WHERE id = ?;', [id]);
-  }
-  return memoryStore.habits.find((h) => h.id === Number(id)) || null;
 }
 
 export async function insertHabit(habitData) {
@@ -361,16 +360,6 @@ export async function getAllLogs() {
   return [...memoryStore.habit_logs].sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export async function getLogsForRange(startDate, endDate) {
-  if (useSQLite && dbInstance) {
-    return await dbInstance.getAllAsync(
-      'SELECT * FROM habit_logs WHERE date >= ? AND date <= ? ORDER BY date ASC;',
-      [startDate, endDate]
-    );
-  }
-  return memoryStore.habit_logs.filter((l) => l.date >= startDate && l.date <= endDate);
-}
-
 // ====================== SETTINGS ======================
 
 export async function getSetting(key, defaultValue = null) {
@@ -480,7 +469,11 @@ export async function getDetailedStats() {
   let hasPerfectDay = false;
   if (totalHabitsCount > 0) {
     for (const d of Object.keys(dateCompletionMap)) {
-      if (dateCompletionMap[d].size >= totalHabitsCount) {
+      const scheduledOnDate = getScheduledHabitsForDate(habits, d);
+      if (
+        scheduledOnDate.length > 0 &&
+        scheduledOnDate.every((h) => dateCompletionMap[d].has(h.id))
+      ) {
         hasPerfectDay = true;
         break;
       }
@@ -553,93 +546,7 @@ export async function getDetailedStats() {
   };
 }
 
-// ====================== EXPORT / IMPORT ======================
-
-export async function exportAllData() {
-  const habits = await getAllHabits();
-  const logs = await getAllLogs();
-  const settings = await getAllSettings();
-
-  return {
-    version: '1.0',
-    exportDate: new Date().toISOString(),
-    appName: 'HabitFlow',
-    data: {
-      habits,
-      habit_logs: logs,
-      settings,
-    },
-  };
-}
-
-export async function importAllData(payload) {
-  if (!payload || !payload.data || !Array.isArray(payload.data.habits)) {
-    throw new Error('Invalid HabitFlow backup file format.');
-  }
-
-  if (useSQLite && dbInstance) {
-    await dbInstance.withTransactionAsync(async () => {
-      await dbInstance.runAsync('DELETE FROM habit_logs;');
-      await dbInstance.runAsync('DELETE FROM habits;');
-      await dbInstance.runAsync('DELETE FROM settings;');
-
-      for (const h of payload.data.habits) {
-        await dbInstance.runAsync(
-          `INSERT INTO habits (id, name, description, category, frequency, target_days, color, icon, reminder_time, reminder_enabled, notification_id, created_at, archived)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
-          [
-            h.id,
-            h.name,
-            h.description || '',
-            h.category || 'Personal Growth',
-            h.frequency || 'daily',
-            h.target_days || '[0,1,2,3,4,5,6]',
-            h.color || '#7E69AB',
-            h.icon || 'star-outline',
-            h.reminder_time || null,
-            h.reminder_enabled ? 1 : 0,
-            h.notification_id || null,
-            h.created_at || new Date().toISOString(),
-            h.archived ? 1 : 0,
-          ]
-        );
-      }
-
-      if (Array.isArray(payload.data.habit_logs)) {
-        for (const l of payload.data.habit_logs) {
-          await dbInstance.runAsync(
-            `INSERT INTO habit_logs (id, habit_id, date, completed, completed_at)
-             VALUES (?, ?, ?, ?, ?);`,
-            [l.id, l.habit_id, l.date, l.completed ? 1 : 0, l.completed_at || null]
-          );
-        }
-      }
-
-      if (payload.data.settings) {
-        const settingsArr = Array.isArray(payload.data.settings)
-          ? payload.data.settings
-          : Object.entries(payload.data.settings).map(([key, value]) => ({ key, value }));
-        for (const s of settingsArr) {
-          await dbInstance.runAsync('INSERT INTO settings (key, value) VALUES (?, ?);', [s.key, s.value]);
-        }
-      }
-    });
-    return true;
-  }
-
-  memoryStore = {
-    habits: payload.data.habits,
-    habit_logs: Array.isArray(payload.data.habit_logs) ? payload.data.habit_logs : [],
-    settings: payload.data.settings
-      ? Array.isArray(payload.data.settings)
-        ? payload.data.settings.reduce((acc, s) => ({ ...acc, [s.key]: s.value }), {})
-        : payload.data.settings
-      : { ...DEFAULT_SETTINGS },
-  };
-
-  await saveFileStore();
-  return true;
-}
+// ====================== RESET ======================
 
 export async function resetAllData() {
   if (useSQLite && dbInstance) {

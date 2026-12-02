@@ -1,26 +1,4 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import * as FileSystem from 'expo-file-system';
-
-let Haptics = null;
-try {
-  Haptics = require('expo-haptics');
-} catch (e) {
-  Haptics = null;
-}
-
-let Sharing = null;
-try {
-  Sharing = require('expo-sharing');
-} catch (e) {
-  Sharing = null;
-}
-
-let DocumentPicker = null;
-try {
-  DocumentPicker = require('expo-document-picker');
-} catch (e) {
-  DocumentPicker = null;
-}
 import {
   initDatabase,
   getAllHabits,
@@ -33,8 +11,6 @@ import {
   getAllSettings,
   setSetting,
   formatLocalDate,
-  exportAllData,
-  importAllData,
   resetAllData,
 } from '../database/db';
 import {
@@ -42,6 +18,14 @@ import {
   cancelHabitReminder,
   setupNotificationChannels,
 } from '../services/notificationService';
+import { getScheduledHabitsForDate } from '../utils/habitSchedule';
+
+let Haptics = null;
+try {
+  Haptics = require('expo-haptics');
+} catch (_e) {
+  Haptics = null;
+}
 
 const HabitContext = createContext(null);
 
@@ -71,14 +55,14 @@ export function HabitProvider({ children }) {
 
   const todayStr = formatLocalDate(new Date());
 
-  // Load all initial state
-  const refreshAll = useCallback(async () => {
+  // Load snapshot for given selected/today dates
+  const loadSnapshot = useCallback(async (targetDate, currentTodayStr) => {
     try {
       const allHabits = await getAllHabits();
       setHabits(allHabits);
 
       // Load logs for today
-      const todayLogsData = await getLogsForDate(todayStr);
+      const todayLogsData = await getLogsForDate(currentTodayStr);
       const todayMap = {};
       todayLogsData.forEach((l) => {
         if (l.completed === 1) todayMap[l.habit_id] = true;
@@ -86,10 +70,10 @@ export function HabitProvider({ children }) {
       setTodayLogs(todayMap);
 
       // Load logs for selectedDate if different
-      if (selectedDate === todayStr) {
+      if (targetDate === currentTodayStr) {
         setSelectedDateLogs(todayMap);
       } else {
-        const selLogsData = await getLogsForDate(selectedDate);
+        const selLogsData = await getLogsForDate(targetDate);
         const selMap = {};
         selLogsData.forEach((l) => {
           if (l.completed === 1) selMap[l.habit_id] = true;
@@ -115,7 +99,12 @@ export function HabitProvider({ children }) {
     } finally {
       setIsLoading(false);
     }
-  }, [selectedDate, todayStr]);
+  }, []);
+
+  const refreshAll = useCallback(
+    () => loadSnapshot(selectedDate, todayStr),
+    [loadSnapshot, selectedDate, todayStr]
+  );
 
   // Initial startup
   useEffect(() => {
@@ -123,14 +112,15 @@ export function HabitProvider({ children }) {
       try {
         await initDatabase();
         await setupNotificationChannels();
-        await refreshAll();
+        const initialDate = formatLocalDate(new Date());
+        await loadSnapshot(initialDate, initialDate);
       } catch (err) {
         console.warn('App bootstrap error:', err);
         setIsLoading(false);
       }
     }
     boot();
-  }, []);
+  }, [loadSnapshot]);
 
   // Update selected date and its logs
   const changeSelectedDate = useCallback(async (dateString) => {
@@ -293,70 +283,6 @@ export function HabitProvider({ children }) {
     }
   }, []);
 
-  // Export full JSON backup and trigger native sharing
-  const exportBackup = useCallback(async () => {
-    try {
-      const backupData = await exportAllData();
-      const jsonString = JSON.stringify(backupData, null, 2);
-      const filename = `habitflow_backup_${Date.now()}.json`;
-      const fileUri = `${FileSystem.documentDirectory}${filename}`;
-
-      await FileSystem.writeAsStringAsync(fileUri, jsonString, {
-        encoding: FileSystem.EncodingType.UTF8,
-      });
-
-      const isShareAvailable = Sharing ? await Sharing.isAvailableAsync() : false;
-      if (isShareAvailable && Sharing?.shareAsync) {
-        await Sharing.shareAsync(fileUri, {
-          mimeType: 'application/json',
-          dialogTitle: 'Export HabitFlow Data',
-          UTI: 'public.json',
-        });
-        return { success: true, fileUri };
-      } else {
-        return { success: true, fileUri, note: 'Saved to local app documents.' };
-      }
-    } catch (err) {
-      console.warn('Export error:', err);
-      throw err;
-    }
-  }, []);
-
-  // Import JSON backup from DocumentPicker
-  const importBackup = useCallback(async () => {
-    try {
-      if (!DocumentPicker || !DocumentPicker.getDocumentAsync) {
-        throw new Error('Document Picker is only available in a native build or supported client.');
-      }
-
-      const result = await DocumentPicker.getDocumentAsync({
-        type: ['application/json', '*/*'],
-        copyToCacheDirectory: true,
-      });
-
-      if (result.canceled || !result.assets || result.assets.length === 0) {
-        return { canceled: true };
-      }
-
-      const fileAsset = result.assets[0];
-      const content = await FileSystem.readAsStringAsync(fileAsset.uri, {
-        encoding: FileSystem.EncodingType.UTF8,
-      });
-
-      const parsed = JSON.parse(content);
-      if (!parsed || parsed.appName !== 'HabitFlow' || !parsed.data) {
-        throw new Error('This file is not a valid HabitFlow backup.');
-      }
-
-      await importAllData(parsed);
-      await refreshAll();
-      return { success: true, count: parsed.data.habits?.length || 0 };
-    } catch (err) {
-      console.warn('Import error:', err);
-      throw err;
-    }
-  }, [refreshAll]);
-
   // Reset all app data
   const resetAll = useCallback(async () => {
     try {
@@ -375,9 +301,10 @@ export function HabitProvider({ children }) {
     }
   }, [habits, refreshAll]);
 
-  // Derived progress values
-  const totalHabits = habits.length;
-  const completedTodayCount = habits.filter((h) => Boolean(todayLogs[h.id])).length;
+  // Derived progress values scoped to habits scheduled for today
+  const todayHabits = getScheduledHabitsForDate(habits, todayStr);
+  const totalHabits = todayHabits.length;
+  const completedTodayCount = todayHabits.filter((h) => Boolean(todayLogs[h.id])).length;
   const remainingTodayCount = Math.max(0, totalHabits - completedTodayCount);
   const todayProgressPercent = totalHabits > 0 ? Math.round((completedTodayCount / totalHabits) * 100) : 0;
 
@@ -385,6 +312,7 @@ export function HabitProvider({ children }) {
     <HabitContext.Provider
       value={{
         habits,
+        todayHabits,
         todayLogs,
         selectedDate,
         selectedDateLogs,
@@ -405,8 +333,6 @@ export function HabitProvider({ children }) {
         updateProfile,
         updateNotificationSetting,
         completeOnboarding,
-        exportBackup,
-        importBackup,
         resetAll,
       }}
     >
@@ -422,4 +348,3 @@ export function useHabits() {
   }
   return context;
 }
-

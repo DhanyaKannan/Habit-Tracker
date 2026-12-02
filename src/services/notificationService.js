@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { getTargetDaysArray } from '../utils/habitSchedule';
 
 let Notifications = null;
 try {
@@ -6,14 +7,14 @@ try {
   if (Notifications && typeof Notifications.setNotificationHandler === 'function') {
     Notifications.setNotificationHandler({
       handleNotification: async () => ({
-        shouldShowAlert: true,
+        shouldShowBanner: true,
+        shouldShowList: true,
         shouldPlaySound: true,
         shouldSetBadge: true,
       }),
     });
   }
-} catch (err) {
-  console.log('Notifications module not active in this runtime:', err.message);
+} catch (_err) {
   Notifications = null;
 }
 
@@ -80,14 +81,35 @@ export async function scheduleHabitReminder(habit) {
       return null;
     }
 
+    const content = {
+      title: `Habit Reminder: ${habit.name} ✨`,
+      body: `Time to check in on your "${habit.name}" habit! Keep your streak flowing.`,
+      sound: true,
+      priority: Notifications.AndroidNotificationPriority.HIGH,
+      data: { habitId: habit.id },
+    };
+
+    if (habit.frequency === 'weekdays' || habit.frequency === 'weekends') {
+      const targetDays = getTargetDaysArray(habit.frequency);
+      const ids = [];
+      for (const jsDay of targetDays) {
+        const id = await Notifications.scheduleNotificationAsync({
+          content,
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+            weekday: jsDay + 1, // 1 = Sunday ... 7 = Saturday
+            hour: hours,
+            minute: minutes,
+            channelId: HABIT_CHANNEL_ID,
+          },
+        });
+        if (id) ids.push(id);
+      }
+      return ids.length > 0 ? JSON.stringify(ids) : null;
+    }
+
     const notificationId = await Notifications.scheduleNotificationAsync({
-      content: {
-        title: `Habit Reminder: ${habit.name} ✨`,
-        body: `Time to check in on your "${habit.name}" habit! Keep your streak flowing.`,
-        sound: true,
-        priority: Notifications.AndroidNotificationPriority.HIGH,
-        data: { habitId: habit.id },
-      },
+      content,
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DAILY,
         hour: hours,
@@ -106,35 +128,21 @@ export async function scheduleHabitReminder(habit) {
 export async function cancelHabitReminder(notificationId) {
   if (!Notifications || !notificationId) return;
   try {
-    await Notifications.cancelScheduledNotificationAsync(notificationId);
+    let ids = [notificationId];
+    if (typeof notificationId === 'string' && notificationId.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(notificationId);
+        if (Array.isArray(parsed)) ids = parsed;
+      } catch (_e) {
+        ids = [notificationId];
+      }
+    }
+    for (const id of ids) {
+      if (id) {
+        await Notifications.cancelScheduledNotificationAsync(id);
+      }
+    }
   } catch (err) {
     console.warn('Failed to cancel notification:', err);
-  }
-}
-
-export async function sendInstantTestNotification() {
-  if (!Notifications) return false;
-  try {
-    const hasPermission = await requestNotificationPermissions();
-    if (!hasPermission) return false;
-
-    await setupNotificationChannels();
-
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title: 'HabitFlow Reminder Test 🔔',
-        body: 'Local notifications are configured and working offline smoothly!',
-        sound: true,
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-        seconds: 2,
-        channelId: HABIT_CHANNEL_ID,
-      },
-    });
-    return true;
-  } catch (err) {
-    console.warn('Test notification failed:', err);
-    return false;
   }
 }

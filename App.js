@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
+import { LanguageProvider } from './src/context/LanguageContext';
 import { HabitProvider } from './src/context/HabitContext';
 import AppNavigator from './src/navigation/AppNavigator';
 
@@ -33,12 +35,18 @@ function RootApp() {
 }
 
 export default function App() {
+  useEffect(() => {
+    SplashScreen.hide();
+  }, []);
+
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <HabitProvider>
-          <RootApp />
-        </HabitProvider>
+        <LanguageProvider>
+          <HabitProvider>
+            <RootApp />
+          </HabitProvider>
+        </LanguageProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

@@ -2,29 +2,49 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { formatLocalDate } from '../../database/db';
+import { getScheduledHabitsForDate } from '../../utils/habitSchedule';
 import Card from '../common/Card';
 
-const DAYS_OF_WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
+function parseLocalDate(dateStr) {
+  if (typeof dateStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    const [year, month, day] = dateStr.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  }
+  return new Date();
+}
 
 export default function CalendarView({
   selectedDate,
   onSelectDate,
   dateCompletionMap = {}, // { 'YYYY-MM-DD': Set of completed habit IDs }
   totalHabitsCount = 0,
+  habits = null,
 }) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
+  const daysOfWeek = t('calendar.weekdaysShort');
+  const monthNames = t('calendar.months');
 
-  // Parse current viewing month/year from selectedDate or today
-  const initialDate = selectedDate ? new Date(selectedDate) : new Date();
+  // Parse current viewing month/year from selectedDate or today in local time
+  const initialDate = parseLocalDate(selectedDate);
   const [viewYear, setViewYear] = useState(initialDate.getFullYear());
   const [viewMonth, setViewMonth] = useState(initialDate.getMonth()); // 0-indexed
+  const [prevSelectedDate, setPrevSelectedDate] = useState(selectedDate);
 
-  const todayStr = formatLocalDate(new Date());
+  if (selectedDate !== prevSelectedDate) {
+    setPrevSelectedDate(selectedDate);
+    if (selectedDate) {
+      const parsed = parseLocalDate(selectedDate);
+      setViewYear(parsed.getFullYear());
+      setViewMonth(parsed.getMonth());
+    }
+  }
+
+  const today = new Date();
+  const todayStr = formatLocalDate(today);
+  const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
   const handlePrevMonth = () => {
     if (viewMonth === 0) {
@@ -44,14 +64,14 @@ export default function CalendarView({
     }
   };
 
-  // Generate calendar days
+  // Generate calendar days aligned to 7-day weeks (Sun-Sat)
   const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
 
   const calendarDays = [];
   // Empty slots before 1st of month
   for (let i = 0; i < firstDayOfMonth; i++) {
-    calendarDays.push({ key: `empty-${i}`, empty: true });
+    calendarDays.push({ key: `empty-start-${i}`, empty: true });
   }
   // Days of the month
   for (let d = 1; d <= daysInMonth; d++) {
@@ -59,12 +79,20 @@ export default function CalendarView({
     const dateStr = formatLocalDate(dateObj);
     const isToday = dateStr === todayStr;
     const isSelected = dateStr === selectedDate;
-    const isPast = dateObj < new Date(new Date().setHours(0, 0, 0, 0));
+    const isPast = dateObj < todayStart;
 
     const completionsSet = dateCompletionMap[dateStr];
-    const completedCount = completionsSet ? completionsSet.size : 0;
+    const scheduledOnDay = Array.isArray(habits)
+      ? getScheduledHabitsForDate(habits, dateObj)
+      : null;
+    const scheduledCount = scheduledOnDay ? scheduledOnDay.length : totalHabitsCount;
+    const completedCount = completionsSet
+      ? scheduledOnDay
+        ? scheduledOnDay.filter((h) => completionsSet.has(h.id)).length
+        : completionsSet.size
+      : 0;
     const hasCompleted = completedCount > 0;
-    const isAllCompleted = totalHabitsCount > 0 && completedCount >= totalHabitsCount;
+    const isAllCompleted = scheduledCount > 0 && completedCount >= scheduledCount;
 
     calendarDays.push({
       key: dateStr,
@@ -77,7 +105,18 @@ export default function CalendarView({
       hasCompleted,
       isAllCompleted,
       completedCount,
+      scheduledCount,
     });
+  }
+  // Trailing empty slots so every week row has exactly 7 columns
+  const trailingEmptyCount = (7 - (calendarDays.length % 7)) % 7;
+  for (let i = 0; i < trailingEmptyCount; i++) {
+    calendarDays.push({ key: `empty-end-${i}`, empty: true });
+  }
+
+  const weeks = [];
+  for (let i = 0; i < calendarDays.length; i += 7) {
+    weeks.push(calendarDays.slice(i, i + 7));
   }
 
   // Month summary stats
@@ -103,7 +142,7 @@ export default function CalendarView({
 
         <View style={styles.monthTitleWrapper}>
           <Text style={[styles.monthTitle, { color: colors.textPrimary }]}>
-            {MONTH_NAMES[viewMonth]} {viewYear}
+            {monthNames[viewMonth]} {viewYear}
           </Text>
         </View>
 
@@ -118,9 +157,12 @@ export default function CalendarView({
 
       {/* Weekday Labels */}
       <View style={styles.weekdaysRow}>
-        {DAYS_OF_WEEK.map((day, idx) => (
+        {daysOfWeek.map((day, idx) => (
           <Text
-            key={day}
+            key={`${day}-${idx}`}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
             style={[
               styles.weekdayLabel,
               { color: idx === 0 || idx === 6 ? colors.lavender : colors.textMuted },
@@ -133,90 +175,108 @@ export default function CalendarView({
 
       {/* Days Grid */}
       <View style={styles.grid}>
-        {calendarDays.map((cell) => {
-          if (cell.empty) {
-            return <View key={cell.key} style={styles.dayCell} />;
-          }
+        {weeks.map((week, weekIdx) => (
+          <View key={`week-${weekIdx}`} style={styles.weekRow}>
+            {week.map((cell) => {
+              if (cell.empty) {
+                return (
+                  <View key={cell.key} style={styles.daySlot}>
+                    <View style={styles.dayCell} />
+                  </View>
+                );
+              }
 
-          let cellBg = 'transparent';
-          let textColor = colors.textPrimary;
-          let borderColor = 'transparent';
+              let cellBg = 'transparent';
+              let textColor = colors.textPrimary;
+              let borderColor = 'transparent';
 
-          if (cell.isSelected) {
-            borderColor = colors.lavender;
-          }
+              if (cell.isSelected) {
+                borderColor = colors.lavender;
+              }
 
-          if (cell.isAllCompleted) {
-            cellBg = colors.sage;
-            textColor = '#FFFFFF';
-          } else if (cell.hasCompleted) {
-            cellBg = `${colors.sage}25`;
-            textColor = colors.sageDark || colors.sage;
-          } else if (cell.isPast && totalHabitsCount > 0) {
-            // Missed day
-            cellBg = `${colors.danger}12`;
-            textColor = colors.textSecondary;
-          }
+              if (cell.isAllCompleted) {
+                cellBg = colors.sage;
+                textColor = '#FFFFFF';
+              } else if (cell.hasCompleted) {
+                cellBg = `${colors.sage}25`;
+                textColor = colors.sageDark || colors.sage;
+              } else if (cell.isPast && cell.scheduledCount > 0) {
+                // Missed day
+                cellBg = `${colors.danger}12`;
+                textColor = colors.textSecondary;
+              }
 
-          return (
-            <TouchableOpacity
-              key={cell.key}
-              style={[
-                styles.dayCell,
-                {
-                  backgroundColor: cellBg,
-                  borderColor: borderColor,
-                  borderWidth: cell.isSelected ? 2 : 0,
-                },
-              ]}
-              onPress={() => onSelectDate(cell.dateString)}
-              activeOpacity={0.7}
-            >
-              <Text
-                style={[
-                  styles.dayText,
-                  { color: cell.isAllCompleted ? '#FFFFFF' : (cell.isSelected ? colors.lavender : textColor) },
-                  cell.isToday && styles.todayText,
-                ]}
-              >
-                {cell.dayNumber}
-              </Text>
+              return (
+                <View key={cell.key} style={styles.daySlot}>
+                  <TouchableOpacity
+                    style={[
+                      styles.dayCell,
+                      {
+                        backgroundColor: cellBg,
+                        borderColor: borderColor,
+                        borderWidth: cell.isSelected ? 2 : 0,
+                      },
+                    ]}
+                    onPress={() => onSelectDate(cell.dateString)}
+                    activeOpacity={0.7}
+                  >
+                    <Text
+                      style={[
+                        styles.dayText,
+                        { color: cell.isAllCompleted ? '#FFFFFF' : (cell.isSelected ? colors.lavender : textColor) },
+                        cell.isToday && styles.todayText,
+                      ]}
+                    >
+                      {cell.dayNumber}
+                    </Text>
 
-              {/* Status Dot */}
-              <View style={styles.dotContainer}>
-                {cell.isAllCompleted ? (
-                  <Ionicons name="checkmark" size={10} color="#FFFFFF" />
-                ) : cell.hasCompleted ? (
-                  <View style={[styles.dot, { backgroundColor: colors.sage }]} />
-                ) : cell.isToday ? (
-                  <View style={[styles.dot, { backgroundColor: colors.lavender }]} />
-                ) : null}
-              </View>
-            </TouchableOpacity>
-          );
-        })}
+                    {/* Status Dot */}
+                    <View style={styles.dotContainer}>
+                      {cell.isAllCompleted ? (
+                        <Ionicons name="checkmark" size={10} color="#FFFFFF" />
+                      ) : cell.hasCompleted ? (
+                        <View style={[styles.dot, { backgroundColor: colors.sage }]} />
+                      ) : cell.isToday ? (
+                        <View style={[styles.dot, { backgroundColor: colors.lavender }]} />
+                      ) : null}
+                    </View>
+                  </TouchableOpacity>
+                </View>
+              );
+            })}
+          </View>
+        ))}
       </View>
 
       {/* Legend & Month Summary */}
       <View style={[styles.legendRow, { borderTopColor: colors.borderLight }]}>
         <View style={styles.legendItem}>
           <View style={[styles.legendColor, { backgroundColor: colors.sage }]} />
-          <Text style={[styles.legendText, { color: colors.textSecondary }]}>Completed</Text>
+          <Text style={[styles.legendText, { color: colors.textSecondary }]}>
+            {t('calendar.completed')}
+          </Text>
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.legendColor, { backgroundColor: `${colors.sage}25` }]} />
-          <Text style={[styles.legendText, { color: colors.textSecondary }]}>Partial</Text>
+          <Text style={[styles.legendText, { color: colors.textSecondary }]}>
+            {t('calendar.partial')}
+          </Text>
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.legendColor, { backgroundColor: `${colors.danger}15` }]} />
-          <Text style={[styles.legendText, { color: colors.textSecondary }]}>Missed</Text>
+          <Text style={[styles.legendText, { color: colors.textSecondary }]}>
+            {t('calendar.missed')}
+          </Text>
         </View>
       </View>
 
       <View style={[styles.summaryStrip, { backgroundColor: colors.cardBackgroundSubtle }]}>
         <Ionicons name="ribbon-outline" size={16} color={colors.lavender} style={{ marginRight: 6 }} />
         <Text style={[styles.summaryText, { color: colors.textPrimary }]}>
-          <Text style={{ fontWeight: '800', color: colors.lavender }}>{daysWithCompletionsThisMonth}</Text> active habit days in {MONTH_NAMES[viewMonth]}
+          {t('calendar.activeHabitDays', {
+            count: daysWithCompletionsThisMonth,
+            month: monthNames[viewMonth],
+          })}
         </Text>
       </View>
     </Card>
@@ -225,78 +285,85 @@ export default function CalendarView({
 
 const styles = StyleSheet.create({
   card: {
-    padding: 16,
+    padding: 12,
     borderRadius: 20,
   },
   monthHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: 10,
   },
   monthTitleWrapper: {
     alignItems: 'center',
   },
   monthTitle: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '800',
     letterSpacing: -0.2,
   },
   arrowButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+    width: 32,
+    height: 32,
+    borderRadius: 10,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   weekdaysRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginBottom: 8,
+    marginBottom: 4,
   },
   weekdayLabel: {
-    width: 38,
+    flex: 1,
     textAlign: 'center',
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
+    paddingHorizontal: 1,
   },
   grid: {
+    width: '100%',
+  },
+  weekRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-around',
+    width: '100%',
+  },
+  daySlot: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 2,
   },
   dayCell: {
-    width: 38,
-    height: 44,
-    borderRadius: 12,
+    width: '88%',
+    maxWidth: 40,
+    height: 34,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 3,
   },
   dayText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
   },
   todayText: {
     fontWeight: '900',
   },
   dotContainer: {
-    height: 8,
+    height: 6,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 2,
+    marginTop: 1,
   },
   dot: {
-    width: 4.5,
-    height: 4.5,
-    borderRadius: 2.5,
+    width: 4,
+    height: 4,
+    borderRadius: 2,
   },
   legendRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    paddingTop: 14,
-    marginTop: 10,
+    paddingTop: 10,
+    marginTop: 6,
     borderTopWidth: 1,
   },
   legendItem: {
@@ -304,10 +371,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   legendColor: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    marginRight: 6,
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+    marginRight: 5,
   },
   legendText: {
     fontSize: 11,
@@ -317,14 +384,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
+    paddingVertical: 7,
     paddingHorizontal: 12,
-    borderRadius: 12,
-    marginTop: 14,
+    borderRadius: 11,
+    marginTop: 8,
   },
   summaryText: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '600',
   },
 });
-

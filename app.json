@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.dhanyakannan.habitflow",
-      "versionCode": 1,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#FAF7F2",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -39,13 +39,22 @@
           "color": "#7E69AB"
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FAF7F2",
+          "dark": {
+            "backgroundColor": "#13131A"
+          }
+        }
+      ]
     ],
     "extra": {
       "eas": {
-        "projectId": "4487339d-ee46-4a1a-bcd5-64a9d2546282"
+        "projectId": "1b12e825-69a1-40a5-b227-81e296d772f4"
       }
     },
-    "owner": "dhanyakannan"
+    "owner": "dhanyak"
   }
 }
