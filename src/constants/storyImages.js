@@ -4,7 +4,7 @@
  * To swap or add new illustrations later:
  * 1. Place optimized 16:9 images (e.g. 640x360 .jpg) inside `assets/inspiration/`.
  * 2. Register each file once in `STORY_IMAGE_POOL` (Metro requires static require calls).
- * 3. Update `STORY_SCENE_IMAGE_MAP` with the 5 scene keys per story (0..44).
+ * 3. Update `STORY_SCENE_IMAGE_MAP` with the 5 scene keys per story (0..29).
  * No UI component or quote-selection logic needs to be touched.
  */
 export const STORY_IMAGE_POOL = {
@@ -127,9 +127,37 @@ export const STORY_IMAGE_POOL = {
   telescope_moon_watch: require('../../assets/inspiration/telescope_moon_watch.jpg'),
   toothstick_neem_dawn: require('../../assets/inspiration/toothstick_neem_dawn.jpg'),
   vegetable_seed_packets: require('../../assets/inspiration/vegetable_seed_packets.jpg'),
-  watermelon_slice_garden: require('../../assets/inspiration/watermelon_slice_garden.jpg'),
   windmill_paper_spin: require('../../assets/inspiration/windmill_paper_spin.jpg'),
   wooden_top_spin: require('../../assets/inspiration/wooden_top_spin.jpg'),
+  abacus_beads_count: require('../../assets/inspiration/abacus_beads_count.jpg'),
+  bamboo_basket_weave: require('../../assets/inspiration/bamboo_basket_weave.jpg'),
+  banana_leaf_umbrella: require('../../assets/inspiration/banana_leaf_umbrella.jpg'),
+  banyan_sunrise_salute: require('../../assets/inspiration/banyan_sunrise_salute.jpg'),
+  bedsheet_sun_air: require('../../assets/inspiration/bedsheet_sun_air.jpg'),
+  bullock_cart_ride: require('../../assets/inspiration/bullock_cart_ride.jpg'),
+  buttermilk_mudpot_pour: require('../../assets/inspiration/buttermilk_mudpot_pour.jpg'),
+  clay_filter_pot_fill: require('../../assets/inspiration/clay_filter_pot_fill.jpg'),
+  cobweb_broom_reach: require('../../assets/inspiration/cobweb_broom_reach.jpg'),
+  coconut_sprout_plant: require('../../assets/inspiration/coconut_sprout_plant.jpg'),
+  dew_grass_barefoot: require('../../assets/inspiration/dew_grass_barefoot.jpg'),
+  hammock_verandah_rest: require('../../assets/inspiration/hammock_verandah_rest.jpg'),
+  hill_temple_steps: require('../../assets/inspiration/hill_temple_steps.jpg'),
+  jackfruit_courtyard_cut: require('../../assets/inspiration/jackfruit_courtyard_cut.jpg'),
+  lemon_mint_squeeze: require('../../assets/inspiration/lemon_mint_squeeze.jpg'),
+  marigold_garland_door: require('../../assets/inspiration/marigold_garland_door.jpg'),
+  night_shadow_puppet: require('../../assets/inspiration/night_shadow_puppet.jpg'),
+  paper_hat_rain_play: require('../../assets/inspiration/paper_hat_rain_play.jpg'),
+  peacock_rain_dance: require('../../assets/inspiration/peacock_rain_dance.jpg'),
+  picnic_banyan_tiffin: require('../../assets/inspiration/picnic_banyan_tiffin.jpg'),
+  piggybank_coin_sort: require('../../assets/inspiration/piggybank_coin_sort.jpg'),
+  rain_verandah_sketch: require('../../assets/inspiration/rain_verandah_sketch.jpg'),
+  rose_bush_prune: require('../../assets/inspiration/rose_bush_prune.jpg'),
+  sandal_polish_morning: require('../../assets/inspiration/sandal_polish_morning.jpg'),
+  scarecrow_paddy_watch: require('../../assets/inspiration/scarecrow_paddy_watch.jpg'),
+  sparrow_bath_bowl: require('../../assets/inspiration/sparrow_bath_bowl.jpg'),
+  story_palmleaf_scroll: require('../../assets/inspiration/story_palmleaf_scroll.jpg'),
+  toy_chest_organize: require('../../assets/inspiration/toy_chest_organize.jpg'),
+  tulsi_ginger_kettle: require('../../assets/inspiration/tulsi_ginger_kettle.jpg'),
 };
 
 const DEFAULT_SCENE_KEYS = [
@@ -141,8 +169,8 @@ const DEFAULT_SCENE_KEYS = [
 ];
 
 /**
- * Story index (0..44) -> 5 scene image keys from STORY_IMAGE_POOL.
- * All 45 stories open with a unique Slide 1 Hero Image (0 repeats across 45 days).
+ * Story index (0..29) -> 5 unique scene image keys from STORY_IMAGE_POOL.
+ * 150 unique images across all 30 days (0 repeats anywhere in the cycle).
  */
 export const STORY_SCENE_IMAGE_MAP = {
   0: ['story_seed', 'story_care', 'story_rain', 'story_buds', 'story_bloom'],
@@ -150,50 +178,35 @@ export const STORY_SCENE_IMAGE_MAP = {
   2: ['room_messy', 'room_bed', 'grandmother_weaving', 'courtyard_sweep', 'schoolbag_pack'],
   3: ['wake_sunrise', 'desk_checklist', 'tulsi_water_dawn', 'swing_breeze_laugh', 'night_milk_lantern'],
   4: ['planting_sapling', 'undiyal_save', 'seedling_rows', 'garden_blossom', 'mango_harvest'],
-  5: ['walk_porch', 'bridge_bamboo_cross', 'coconut_tree_shade', 'watermelon_slice_garden', 'skipping_rope_yard'],
-  6: ['bicycle_ride', 'banyan_root_swing', 'catamaran_pond_glide', 'bamboo_fence_mend', 'hilltop_sunrise_trek'],
-  7: ['rooster_dawn', 'morning_alarm_window', 'rice_winnowing_porch', 'desk_checklist', 'sparrow_nest_eaves'],
-  8: ['sprout_closeup', 'ants_teamwork', 'umbrella_walk', 'rain_reading', 'rain_rainbow_puddle'],
-  9: ['kolam_dawn', 'rainwater_barrel', 'sun_drying_grains', 'mango_pickle_jars', 'harvest_feast'],
-  10: ['room_bed', 'footprints_sand_dawn', 'peacock_feather_book', 'mirror_smile_morning', 'starry_terrace'],
-  11: ['bookshelf_tidy', 'paper_folding_origami', 'shoe_rack_arrange', 'schoolbag_pack', 'lantern_path'],
-  12: ['breath_neem', 'wake_sunrise', 'music_flute_banyan', 'milk_break', 'temple_lamp_dusk'],
-  13: ['library_shelf', 'lantern_study', 'story_rain', 'wooden_top_spin', 'story_circle_mat'],
-  14: ['fruit_wash', 'water_bottle', 'oil_massage_sun', 'well_water_draw', 'windmill_paper_spin'],
-  15: ['lantern_study', 'handloom_thread', 'laundry_fold_basket', 'sandclock_focus', 'clay_oil_lamp_row'],
-  16: ['walk_sunrise', 'planting_sapling', 'journal_desk', 'compass_trail', 'sunflower_turn_east'],
-  17: ['umbrella_walk', 'monsoon_porch', 'potter_clay', 'rainbow_window', 'wood_carving_patience'],
-  18: ['jasmine_birds', 'fruit_wash', 'rain_paperboat', 'bird_feeder_porch', 'harvest_feast'],
-  19: ['journal_desk', 'rain_paperboat', 'breath_neem', 'river_steppingstones', 'herbal_tea'],
-  20: ['verandah_swing', 'yoga_terrace', 'vegetable_seed_packets', 'bicycle_ride', 'star_map_terrace'],
-  21: ['kitchen_fruit', 'water_bottle', 'sprout_closeup', 'butterfly_nectar', 'skipping_rope_yard'],
-  22: ['kitchen_prep', 'pot_garden_label_stones', 'chalk_slate_practice', 'sundial_shadow_noon', 'brass_vessel_polish'],
-  23: ['monsoon_porch', 'bicycle_repair', 'cobbler_stitch', 'bamboo_sapling_bend', 'night_crickets_verandah'],
-  24: ['banyan_story', 'cloud_gazing_mat', 'sprout_closeup', 'sandclock_focus', 'firefly_garden_night'],
-  25: ['sleep_bedtime', 'morning_alarm_window', 'herb_pestle_grind', 'kitchen_fruit', 'paddy_walk'],
-  26: ['rain_reading', 'library_shelf', 'lantern_study', 'story_circle_mat', 'lantern_path'],
-  27: ['paddy_walk', 'river_steppingstones', 'jasmine_birds', 'squirrel_nut_feed', 'stone_tower_balance'],
-  28: ['courtyard_sweep', 'room_messy', 'room_bed', 'ants_teamwork', 'garden_blossom'],
-  29: ['milk_break', 'bird_feeder_porch', 'kolam_dawn', 'grandmother_weaving', 'lamp_journal'],
-  30: ['fruit_share', 'well_water_draw', 'water_bottle', 'breath_neem', 'hoop_play'],
-  31: ['herbal_tea', 'walk_porch', 'paddy_walk', 'story_care', 'butterfly_nectar'],
-  32: ['rain_paperboat', 'monsoon_porch', 'potter_clay', 'walk_sunrise', 'wood_carving_patience'],
-  33: ['undiyal_save', 'room_messy', 'mud_brick_wall_paint', 'bicycle_repair', 'verandah_swing'],
-  34: ['verandah_evening', 'compass_trail', 'courtyard_sweep', 'umbrella_walk', 'harvest_feast'],
-  35: ['walk_pond', 'butterfly_cocoon_leaf', 'fruit_wash', 'fruit_share', 'pond_lotus_bloom'],
-  36: ['rainbow_window', 'library_shelf', 'journal_desk', 'sundial_shadow_noon', 'banyan_story'],
-  37: ['hoop_play', 'walk_porch', 'kite_breeze', 'walk_pond', 'herbal_tea'],
-  38: ['mango_harvest', 'kolam_dawn', 'compost_pit_garden', 'rainwater_barrel', 'temple_lamp_dusk'],
-  39: ['lamp_journal', 'rain_reading', 'telescope_moon_watch', 'walk_sunrise', 'milk_break'],
-  40: ['garden_blossom', 'seedling_rows', 'bees_honeycomb_tree', 'mango_harvest', 'tulsi_water_dawn'],
-  41: ['starry_terrace', 'room_messy', 'bookshelf_tidy', 'mirror_smile_morning', 'verandah_evening'],
-  42: ['story_buds', 'kite_breeze', 'rain_reading', 'bamboo_sapling_bend', 'bicycle_ride'],
-  43: ['story_bloom', 'stretching_porch', 'rooster_dawn', 'kitchen_prep', 'firefly_garden_night'],
-  44: ['story_care', 'ladder_climb', 'verandah_swing', 'undiyal_save', 'harvest_paddy_sheaf'],
+  5: ['bicycle_ride', 'banyan_root_swing', 'catamaran_pond_glide', 'bamboo_fence_mend', 'hilltop_sunrise_trek'],
+  6: ['sprout_closeup', 'ants_teamwork', 'umbrella_walk', 'rain_reading', 'rain_rainbow_puddle'],
+  7: ['kolam_dawn', 'footprints_sand_dawn', 'peacock_feather_book', 'mirror_smile_morning', 'starry_terrace'],
+  8: ['bookshelf_tidy', 'paper_folding_origami', 'shoe_rack_arrange', 'mango_pickle_jars', 'lantern_path'],
+  9: ['breath_neem', 'coconut_tree_shade', 'music_flute_banyan', 'milk_break', 'temple_lamp_dusk'],
+  10: ['library_shelf', 'lantern_study', 'peacock_rain_dance', 'wooden_top_spin', 'story_circle_mat'],
+  11: ['fruit_wash', 'water_bottle', 'oil_massage_sun', 'well_water_draw', 'windmill_paper_spin'],
+  12: ['sparrow_nest_eaves', 'handloom_thread', 'laundry_fold_basket', 'sandclock_focus', 'clay_oil_lamp_row'],
+  13: ['jasmine_birds', 'jackfruit_courtyard_cut', 'sparrow_bath_bowl', 'bird_feeder_porch', 'harvest_feast'],
+  14: ['journal_desk', 'paper_hat_rain_play', 'banyan_sunrise_salute', 'river_steppingstones', 'herbal_tea'],
+  15: ['verandah_swing', 'yoga_terrace', 'vegetable_seed_packets', 'bullock_cart_ride', 'star_map_terrace'],
+  16: ['kitchen_fruit', 'clay_filter_pot_fill', 'coconut_sprout_plant', 'butterfly_nectar', 'skipping_rope_yard'],
+  17: ['monsoon_porch', 'bicycle_repair', 'cobbler_stitch', 'bamboo_sapling_bend', 'night_crickets_verandah'],
+  18: ['banyan_story', 'cloud_gazing_mat', 'stone_tower_balance', 'hammock_verandah_rest', 'firefly_garden_night'],
+  19: ['sleep_bedtime', 'morning_alarm_window', 'herb_pestle_grind', 'sun_drying_grains', 'scarecrow_paddy_watch'],
+  20: ['sandal_polish_morning', 'toy_chest_organize', 'bedsheet_sun_air', 'brass_vessel_polish', 'rose_bush_prune'],
+  21: ['rain_paperboat', 'mud_brick_wall_paint', 'potter_clay', 'dew_grass_barefoot', 'wood_carving_patience'],
+  22: ['verandah_evening', 'compass_trail', 'cobweb_broom_reach', 'banana_leaf_umbrella', 'picnic_banyan_tiffin'],
+  23: ['walk_pond', 'butterfly_cocoon_leaf', 'lemon_mint_squeeze', 'fruit_share', 'bees_honeycomb_tree'],
+  24: ['rainbow_window', 'story_palmleaf_scroll', 'abacus_beads_count', 'sundial_shadow_noon', 'night_shadow_puppet'],
+  25: ['hoop_play', 'walk_porch', 'rice_winnowing_porch', 'compost_pit_garden', 'tulsi_ginger_kettle'],
+  26: ['lamp_journal', 'squirrel_nut_feed', 'telescope_moon_watch', 'walk_sunrise', 'buttermilk_mudpot_pour'],
+  27: ['sunflower_turn_east', 'kite_breeze', 'rain_verandah_sketch', 'paddy_walk', 'bridge_bamboo_cross'],
+  28: ['marigold_garland_door', 'bamboo_basket_weave', 'rooster_dawn', 'kitchen_prep', 'rainwater_barrel'],
+  29: ['chalk_slate_practice', 'hill_temple_steps', 'pot_garden_label_stones', 'piggybank_coin_sort', 'harvest_paddy_sheaf'],
 };
 
 /**
- * Returns the 5 resolved image modules for the given story index (0..44).
+ * Returns the 5 resolved image modules for the given story index (0..29).
  */
 export function getStorySceneImages(storyIndex) {
   const keys = STORY_SCENE_IMAGE_MAP[storyIndex] || DEFAULT_SCENE_KEYS;
