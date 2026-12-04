@@ -1,6 +1,6 @@
 # Privacy Policy for HabitFlow
 
-**Last updated:** November 17, 2026
+**Last updated:** December 4, 2026
 
 HabitFlow ("we", "our", or "the App") is developed by Dhanya Kannan as a free mobile application. This page is used to inform users regarding our policies with the collection, use, and disclosure of personal information.
 
@@ -13,6 +13,7 @@ HabitFlow ("we", "our", or "the App") is developed by Dhanya Kannan as a free mo
 - **Local Storage:** All your data (such as habit names, descriptions, schedules, logs, and streak history) is stored locally on your device using an offline SQLite database. We do not have access to your personal data or habit history.
 - **No Account Required:** You do not need to register, log in, or provide an email address or password to use HabitFlow.
 - **No External Servers:** HabitFlow operates completely offline. No user data is sent to external servers or cloud services.
+- **Local Backups (Optional):** If you export or import a JSON backup from Settings, the file stays under your control on your device through the system document picker or share sheet and is never uploaded to any server.
 
 ---
 
@@ -60,4 +61,5 @@ We may update our Privacy Policy from time to time. Any changes will be posted o
 If you have any questions or suggestions regarding this Privacy Policy, please contact:
 
 - **Developer:** Dhanya Kannan
+- **Email:** [dhanyakannan276@gmail.com](mailto:dhanyakannan276@gmail.com)
 - **GitHub:** [https://github.com/DhanyaKannan/Habit-Tracker](https://github.com/DhanyaKannan/Habit-Tracker)
