@@ -159,8 +159,8 @@ export default function DashboardScreen({ navigation }) {
             }}
             activeOpacity={0.8}
           >
-            <Ionicons name="add" size={20} color="#FFFFFF" />
-            <Text style={styles.addHabitText}>{t('dashboard.newBtn')}</Text>
+            <Ionicons name="add" size={20} color={colors.onAccent} />
+            <Text style={[styles.addHabitText, { color: colors.onAccent }]}>{t('dashboard.newBtn')}</Text>
           </TouchableOpacity>
         </View>
       </View>

@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { LanguageProvider } from './src/context/LanguageContext';
 import { HabitProvider } from './src/context/HabitContext';
+import { PremiumProvider } from './src/context/PremiumProvider';
 import AppNavigator from './src/navigation/AppNavigator';
 
 function RootApp() {
@@ -41,13 +42,15 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <ThemeProvider>
-        <LanguageProvider>
-          <HabitProvider>
-            <RootApp />
-          </HabitProvider>
-        </LanguageProvider>
-      </ThemeProvider>
+      <PremiumProvider>
+        <ThemeProvider>
+          <LanguageProvider>
+            <HabitProvider>
+              <RootApp />
+            </HabitProvider>
+          </LanguageProvider>
+        </ThemeProvider>
+      </PremiumProvider>
     </SafeAreaProvider>
   );
 }

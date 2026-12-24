@@ -12,6 +12,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   StatusBar,
+  Linking,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,9 +23,17 @@ import { AVATAR_OPTIONS } from '../constants/theme';
 import Header from '../components/common/Header';
 import Card from '../components/common/Card';
 import ConfirmModal from '../components/common/ConfirmModal';
+import PremiumButton from '../components/premium/PremiumButton';
+import { usePremium } from '../context/premiumState';
+import UpgradeScreen from './UpgradeScreen';
+import ThemeCustomizationScreen from './ThemeCustomizationScreen';
+
+const PRIVACY_POLICY_URL = 'https://dhanyakannan.github.io/Habit-Tracker/privacy-policy.html';
 
 export default function ProfileScreen({ navigation }) {
   const { colors, toggleTheme, isDark } = useTheme();
+  const { supported, hasPlus, ready, plan } = usePremium();
+  const [premiumScreen, setPremiumScreen] = useState(null);
   const { language, languageMeta, languages, setLanguage, t } = useLanguage();
   const insets = useSafeAreaInsets();
   const {
@@ -64,6 +73,14 @@ export default function ProfileScreen({ navigation }) {
     }
   };
 
+  const handleOpenPrivacyPolicy = async () => {
+    try {
+      await Linking.openURL(PRIVACY_POLICY_URL);
+    } catch {
+      Alert.alert(t('profile.privacyPolicy'), t('profile.privacyPolicyError'));
+    }
+  };
+
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
@@ -89,7 +106,7 @@ export default function ProfileScreen({ navigation }) {
             >
               <Text style={styles.avatarText}>{userProfile.avatar}</Text>
               <View style={[styles.avatarEditPencil, { backgroundColor: colors.lavender }]}>
-                <Ionicons name="pencil" size={10} color="#FFFFFF" />
+                <Ionicons name="pencil" size={10} color={colors.onAccent} />
               </View>
             </TouchableOpacity>
 
@@ -162,6 +179,23 @@ export default function ProfileScreen({ navigation }) {
             </View>
           </Card>
         </View>
+
+        {supported && (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+              {t('premium.plus')}
+            </Text>
+            <Card style={{ gap: 10 }}>
+              <PremiumButton
+                label={ready && hasPlus ? t('premium.currentPlan', { plan: t(`premium.${plan}`) }) : t('premium.upgrade')}
+                onPress={() => setPremiumScreen('upgrade')}
+              />
+              {hasPlus && (
+                <PremiumButton label={t('premium.themeTitle')} onPress={() => setPremiumScreen('theme')} />
+              )}
+            </Card>
+          </View>
+        )}
 
         {/* Section: Language */}
         <View style={styles.section}>
@@ -263,6 +297,38 @@ export default function ProfileScreen({ navigation }) {
                 </View>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </TouchableOpacity>
+          </Card>
+        </View>
+
+        {/* Section: Privacy & About */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+            {t('profile.legalSection')}
+          </Text>
+          <Card style={styles.cardGroup}>
+            <TouchableOpacity
+              style={styles.actionRow}
+              onPress={handleOpenPrivacyPolicy}
+              activeOpacity={0.7}
+            >
+              <View style={styles.rowLeft}>
+                <Ionicons
+                  name="shield-checkmark-outline"
+                  size={20}
+                  color={colors.lavender}
+                  style={{ marginRight: 12 }}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.itemTitle, { color: colors.textPrimary }]}>
+                    {t('profile.privacyPolicy')}
+                  </Text>
+                  <Text style={[styles.itemSub, { color: colors.textSecondary }]}>
+                    {t('profile.privacyPolicySub')}
+                  </Text>
+                </View>
+              </View>
+              <Ionicons name="open-outline" size={18} color={colors.textMuted} />
             </TouchableOpacity>
           </Card>
         </View>
@@ -484,7 +550,7 @@ export default function ProfileScreen({ navigation }) {
                     style={[styles.modalSaveBtn, { backgroundColor: colors.lavender }]}
                     onPress={handleSaveProfile}
                   >
-                    <Text style={styles.modalSaveText}>{t('common.save')}</Text>
+                    <Text style={[styles.modalSaveText, { color: colors.onAccent }]}>{t('common.save')}</Text>
                   </TouchableOpacity>
                 </View>
               </ScrollView>
@@ -504,6 +570,10 @@ export default function ProfileScreen({ navigation }) {
         onConfirm={handleConfirmReset}
         onCancel={() => setResetModalVisible(false)}
       />
+      {premiumScreen === 'upgrade' && <UpgradeScreen onClose={() => setPremiumScreen(null)} />}
+      {premiumScreen === 'theme' && hasPlus && (
+        <ThemeCustomizationScreen onClose={() => setPremiumScreen(null)} />
+      )}
     </SafeAreaView>
   );
 }

@@ -88,7 +88,7 @@
 
     <p>
       HabitFlow ("we", "our", or "the App") is developed by <strong>Dhanya Kannan</strong> as a free mobile
-      application. This page informs users of our policies regarding the collection, use, and disclosure of
+      application with an optional one-time Plus purchase on Android. This page informs users of our policies regarding the collection, use, and disclosure of
       personal information for the HabitFlow mobile application (Android package: <code>com.dhanyakannan.habitflow</code>).
     </p>
 
@@ -97,18 +97,19 @@
     <ul>
       <li><strong>Local Storage:</strong> All your data (such as habit names, descriptions, schedules, logs, preferences, and streak history) is stored locally on your device using an offline SQLite database. We do not have access to your personal data or habit history.</li>
       <li><strong>No Account Required:</strong> You do not need to register, log in, or provide an email address or password to use HabitFlow.</li>
-      <li><strong>No External Servers:</strong> HabitFlow operates completely offline. No user data is sent to external servers or cloud services.</li>
+      <li><strong>Google Play Billing:</strong> Google Play handles payment, restoration and ownership checks. HabitFlow reads the purchase status from Google Play and saves the last confirmed plan locally for offline use. Habit tracking and saved Plus features work offline.</li>
+      <li><strong>Photo Theme and Streak Card:</strong> Color extraction happens on your device, and HabitFlow saves the selected theme color. The Streak Card is created on-device and is sent to another app only when you choose to share it.</li>
       <li><strong>Local Backups (Optional):</strong> If you export or import a JSON backup from Settings, the file stays under your control on your device through the system document picker or share sheet and is never uploaded to any server.</li>
     </ul>
 
     <h2>2. Permissions Used by the App</h2>
-    <p>HabitFlow requests the following device permissions solely to support core offline app functionality:</p>
+    <p>HabitFlow uses the following device permissions:</p>
     <ul>
       <li><strong>Notifications (<code>POST_NOTIFICATIONS</code>):</strong> Used only to deliver local reminder notifications for your scheduled habits at the times you select.</li>
       <li><strong>Alarms and Boot Receiver (<code>SCHEDULE_EXACT_ALARM</code>, <code>RECEIVE_BOOT_COMPLETED</code>):</strong> Used to fire scheduled habit reminders at your chosen times and reschedule reminders after your device restarts.</li>
       <li><strong>Vibration (<code>VIBRATE</code>):</strong> Used to provide haptic feedback and vibrate the device when a reminder notification arrives.</li>
     </ul>
-    <p>None of these permissions are used to collect, track, or export your personal data.</p>
+    <p><strong>Google Play Billing (<code>com.android.vending.BILLING</code>)</strong> is used for payment and purchase checks. <strong>Network state (<code>ACCESS_NETWORK_STATE</code>)</strong> lets HabitFlow recheck purchases when you come online. Photo Theme uses the Android system picker to access only the photo you select.</p>
 
     <h2>3. Third-Party Services and Analytics</h2>
     <p>

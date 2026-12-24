@@ -18,6 +18,9 @@ import { useHabits } from '../context/HabitContext';
 import { BADGES } from '../constants/badges';
 import Header from '../components/common/Header';
 import ProgressBar from '../components/common/ProgressBar';
+import PremiumButton from '../components/premium/PremiumButton';
+import StreakCard from '../components/premium/StreakCard';
+import { usePremium } from '../context/premiumState';
 
 const TIER_RANK = {
   Platinum: 4,
@@ -46,6 +49,8 @@ export default function AchievementsScreen({ navigation }) {
   const { colors } = useTheme();
   const { t } = useLanguage();
   const { stats, habits } = useHabits();
+  const { hasPlus } = usePremium();
+  const [showStreakCard, setShowStreakCard] = useState(false);
   const insets = useSafeAreaInsets();
 
   const [selectedBadge, setSelectedBadge] = useState(null);
@@ -146,6 +151,10 @@ export default function AchievementsScreen({ navigation }) {
         ]}
         showsVerticalScrollIndicator={false}
       >
+        {hasPlus && (
+          <PremiumButton label={t('premium.streakCard')} onPress={() => setShowStreakCard(true)} />
+        )}
+
         {/* Unique Gradient Showcase Banner */}
         <LinearGradient
           colors={bannerGradient}
@@ -558,13 +567,20 @@ export default function AchievementsScreen({ navigation }) {
                 ]}
                 onPress={() => setSelectedBadge(null)}
               >
-                <Text style={styles.closeModalText}>
+                <Text style={[styles.closeModalText, { color: selectedBadge.unlocked ? '#FFFFFF' : colors.onAccent }]}>
                   {selectedBadge.unlocked ? t('achievements.awesome') : t('achievements.keepGoing')}
                 </Text>
               </TouchableOpacity>
             </View>
           </View>
         </Modal>
+      )}
+      {hasPlus && showStreakCard && (
+        <StreakCard
+          current={stats.currentStreak}
+          longest={stats.longestStreak}
+          onClose={() => setShowStreakCard(false)}
+        />
       )}
     </SafeAreaView>
   );

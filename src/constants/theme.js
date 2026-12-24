@@ -22,6 +22,7 @@ export const lightTheme = {
   textSecondary: '#6E6D7A',
   textMuted: '#9B9AA5',
   textInverse: '#FFFFFF',
+  onAccent: '#FFFFFF',
   
   // UI Elements
   border: '#E8E3DC',
@@ -65,6 +66,7 @@ export const darkTheme = {
   textSecondary: '#A5A4B5',
   textMuted: '#6D6C7E',
   textInverse: '#13131A',
+  onAccent: '#FFFFFF',
   
   // UI Elements
   border: '#2A2A38',

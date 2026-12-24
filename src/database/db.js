@@ -9,6 +9,7 @@ try {
   SQLiteModule = null;
 }
 
+let databaseReady;
 let dbInstance = null;
 let useSQLite = false;
 
@@ -136,7 +137,12 @@ async function loadFileStore() {
   await saveFileStore();
 }
 
-export async function initDatabase() {
+export function initDatabase() {
+  databaseReady ??= openDatabase();
+  return databaseReady;
+}
+
+async function openDatabase() {
   // 1. Try to open native SQLite if available in the current runtime
   if (SQLiteModule && typeof SQLiteModule.openDatabaseAsync === 'function') {
     try {
@@ -363,6 +369,7 @@ export async function getAllLogs() {
 // ====================== SETTINGS ======================
 
 export async function getSetting(key, defaultValue = null) {
+  await initDatabase();
   if (useSQLite && dbInstance) {
     const row = await dbInstance.getFirstAsync('SELECT value FROM settings WHERE key = ?;', [key]);
     return row ? row.value : defaultValue;
@@ -371,6 +378,7 @@ export async function getSetting(key, defaultValue = null) {
 }
 
 export async function setSetting(key, value) {
+  await initDatabase();
   if (useSQLite && dbInstance) {
     await dbInstance.runAsync(
       'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value;',

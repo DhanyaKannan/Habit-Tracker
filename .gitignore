@@ -39,3 +39,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# local QR code assets
+habitflow-playstore-qr.png
+habitflow-playstore-qr.svg

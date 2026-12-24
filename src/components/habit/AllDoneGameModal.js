@@ -960,10 +960,10 @@ export default function AllDoneGameModal({
                   <Ionicons
                     name={stage === 'won2048' ? 'play' : 'refresh'}
                     size={16}
-                    color="#FFFFFF"
+                    color={colors.onAccent}
                     style={{ marginRight: 6 }}
                   />
-                  <Text style={styles.primaryBtnText}>
+                  <Text style={[styles.primaryBtnText, { color: colors.onAccent }]}>
                     {stage === 'won2048' ? t('game.keepPlaying') : t('game.playAgain')}
                   </Text>
                 </TouchableOpacity>

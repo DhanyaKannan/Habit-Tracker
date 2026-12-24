@@ -2,7 +2,7 @@
 
 **Last updated:** December 4, 2026
 
-HabitFlow ("we", "our", or "the App") is developed by Dhanya Kannan as a free mobile application. This page is used to inform users regarding our policies with the collection, use, and disclosure of personal information.
+HabitFlow ("we", "our", or "the App") is developed by Dhanya Kannan as a free mobile application with an optional one-time Plus purchase on Android. This page is used to inform users regarding our policies with the collection, use, and disclosure of personal information.
 
 ---
 
@@ -12,7 +12,8 @@ HabitFlow ("we", "our", or "the App") is developed by Dhanya Kannan as a free mo
 
 - **Local Storage:** All your data (such as habit names, descriptions, schedules, logs, and streak history) is stored locally on your device using an offline SQLite database. We do not have access to your personal data or habit history.
 - **No Account Required:** You do not need to register, log in, or provide an email address or password to use HabitFlow.
-- **No External Servers:** HabitFlow operates completely offline. No user data is sent to external servers or cloud services.
+- **Google Play Billing:** Google Play handles payment, restoration and ownership checks. HabitFlow reads the purchase status from Google Play and saves the last confirmed plan locally for offline use. Habit tracking and saved Plus features work offline.
+- **Photo Theme and Streak Card:** Color extraction happens on your device, and HabitFlow saves the selected theme color. The Streak Card is created on-device and is sent to another app only when you choose to share it.
 - **Local Backups (Optional):** If you export or import a JSON backup from Settings, the file stays under your control on your device through the system document picker or share sheet and is never uploaded to any server.
 
 ---
@@ -25,7 +26,8 @@ HabitFlow requests the following device permissions only to support core app fun
 - **Exact Alarms (`SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`):** Used to ensure habit reminders fire precisely at the requested times and reschedule alarms after your device restarts.
 - **Vibration (`VIBRATE`):** Used to provide haptic feedback and vibrate the device when a reminder notification arrives.
 
-None of these permissions are used to collect or export your personal data.
+- **Google Play Billing (`com.android.vending.BILLING`):** Used for one-time purchases, restoration and ownership checks.
+- **Network state (`ACCESS_NETWORK_STATE`):** Used to detect connectivity so HabitFlow can recheck purchases when you come online. Photo Theme uses the Android system picker to access only the photo you select.
 
 ---
 

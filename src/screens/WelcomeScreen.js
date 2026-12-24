@@ -67,7 +67,7 @@ export default function WelcomeScreen({ navigation }) {
                 <Text
                   style={[
                     styles.langChipText,
-                    { color: active ? '#FFFFFF' : colors.textSecondary },
+                    { color: active ? colors.onAccent : colors.textSecondary },
                   ]}
                 >
                   {lang.nativeLabel}
@@ -128,8 +128,8 @@ export default function WelcomeScreen({ navigation }) {
             onPress={handleGetStarted}
             activeOpacity={0.85}
           >
-            <Text style={styles.startButtonText}>{t('welcome.getStarted')}</Text>
-            <Ionicons name="arrow-forward" size={20} color="#FFFFFF" style={{ marginLeft: 8 }} />
+            <Text style={[styles.startButtonText, { color: colors.onAccent }]}>{t('welcome.getStarted')}</Text>
+            <Ionicons name="arrow-forward" size={20} color={colors.onAccent} style={{ marginLeft: 8 }} />
           </TouchableOpacity>
 
           <Text style={[styles.offlineNotice, { color: colors.textMuted }]}>

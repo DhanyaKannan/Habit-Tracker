@@ -26,8 +26,8 @@ export default function EmptyState({
           onPress={onAction}
           activeOpacity={0.8}
         >
-          <Ionicons name="add" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
-          <Text style={styles.buttonText}>{actionLabel}</Text>
+          <Ionicons name="add" size={18} color={colors.onAccent} style={{ marginRight: 6 }} />
+          <Text style={[styles.buttonText, { color: colors.onAccent }]}>{actionLabel}</Text>
         </TouchableOpacity>
       )}
     </View>

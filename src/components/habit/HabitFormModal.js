@@ -214,7 +214,7 @@ export default function HabitFormModal({
               {habit ? t('form.editTitle') : t('form.newTitle')}
             </Text>
             <TouchableOpacity onPress={handleSave} style={[styles.saveButton, { backgroundColor: colors.lavender }]}>
-              <Text style={styles.saveButtonText}>{t('common.save')}</Text>
+              <Text style={[styles.saveButtonText, { color: colors.onAccent }]}>{t('common.save')}</Text>
             </TouchableOpacity>
           </View>
         </SafeAreaView>
